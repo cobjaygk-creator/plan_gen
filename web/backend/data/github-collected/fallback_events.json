@@ -124,6 +124,19 @@
     {
       "publisher": "AtoZ Games",
       "game": "거상",
+      "title": "가네샤의 생태 연구소",
+      "event_url": "https://www.gersang.co.kr/event/2026/20261216_GaNe2haR&D/main_1.gs",
+      "hero_image_url": "https://www.gersang.co.kr/event/2026/20261216_GaNe2haR&D/img/1920x610.jpg",
+      "starts_on": "2026-12-15",
+      "ends_on": "2027-02-16",
+      "published_on": "2026-12-15",
+      "status": "ongoing",
+      "event_format": "full_page",
+      "collected_at": "2026-12-15T05:07:35.954469+00:00"
+    },
+    {
+      "publisher": "AtoZ Games",
+      "game": "거상",
       "title": "잊혀진호수_2026",
       "event_url": "https://www.gersang.co.kr/event/2026/20261118_4org0tt3N/main.gs",
       "hero_image_url": "https://www.gersang.co.kr/event/2026/20261118_4org0tt3N//img/1920x610.jpg",
@@ -132,7 +145,7 @@
       "published_on": "2026-11-17",
       "status": "ongoing",
       "event_format": "full_page",
-      "collected_at": "2026-12-14T07:54:02.064571+00:00"
+      "collected_at": "2026-12-15T05:07:35.954469+00:00"
     },
     {
       "publisher": "AtoZ Games",
@@ -145,7 +158,7 @@
       "published_on": "2026-11-12",
       "status": "ongoing",
       "event_format": "full_page",
-      "collected_at": "2026-12-14T07:54:02.064571+00:00"
+      "collected_at": "2026-12-15T05:07:35.954469+00:00"
     },
     {
       "publisher": "AtoZ Games",
@@ -158,7 +171,7 @@
       "published_on": null,
       "status": "ongoing",
       "event_format": "full_page",
-      "collected_at": "2026-12-14T07:54:02.064571+00:00"
+      "collected_at": "2026-12-15T05:07:35.954469+00:00"
     },
     {
       "publisher": "AtoZ Games",
@@ -171,20 +184,7 @@
       "published_on": null,
       "status": "ongoing",
       "event_format": "full_page",
-      "collected_at": "2026-12-14T07:54:02.064571+00:00"
-    },
-    {
-      "publisher": "AtoZ Games",
-      "game": "거상",
-      "title": "추천서버 혜택",
-      "event_url": "http://www.gersang.co.kr/main/index.gs",
-      "hero_image_url": "https://www.gersang.co.kr/event/2024/20240326_3E5vE5/img/1920x610.jpg",
-      "starts_on": null,
-      "ends_on": null,
-      "published_on": null,
-      "status": "ongoing",
-      "event_format": "full_page",
-      "collected_at": "2026-12-14T07:54:02.064571+00:00"
+      "collected_at": "2026-12-15T05:07:35.954469+00:00"
     }
   ],
   "더 파이널스": [
@@ -241,7 +241,7 @@
       "published_on": "2027-10-01",
       "status": "ongoing",
       "event_format": "full_page",
-      "collected_at": "2026-12-14T07:54:03.723510+00:00"
+      "collected_at": "2026-12-15T05:07:37.707737+00:00"
     },
     {
       "publisher": "NEXON Korea",
@@ -254,7 +254,7 @@
       "published_on": "2027-10-01",
       "status": "ongoing",
       "event_format": "full_page",
-      "collected_at": "2026-12-14T07:54:03.723510+00:00"
+      "collected_at": "2026-12-15T05:07:37.707737+00:00"
     }
   ],
   "던전앤파이터": [
@@ -269,7 +269,7 @@
       "published_on": "2026-12-10",
       "status": "ongoing",
       "event_format": "board",
-      "collected_at": "2026-12-14T07:54:04.034451+00:00"
+      "collected_at": "2026-12-15T05:07:38.009472+00:00"
     },
     {
       "publisher": "NEOPLE",
@@ -282,7 +282,7 @@
       "published_on": "2026-12-10",
       "status": "ongoing",
       "event_format": "board",
-      "collected_at": "2026-12-14T07:54:04.034451+00:00"
+      "collected_at": "2026-12-15T05:07:38.009472+00:00"
     },
     {
       "publisher": "NEOPLE",
@@ -295,7 +295,7 @@
       "published_on": "2026-12-03",
       "status": "ongoing",
       "event_format": "board",
-      "collected_at": "2026-12-14T07:54:04.034451+00:00"
+      "collected_at": "2026-12-15T05:07:38.009472+00:00"
     },
     {
       "publisher": "NEOPLE",
@@ -308,7 +308,7 @@
       "published_on": "2026-11-26",
       "status": "ongoing",
       "event_format": "full_page",
-      "collected_at": "2026-12-14T07:54:04.034451+00:00"
+      "collected_at": "2026-12-15T05:07:38.009472+00:00"
     },
     {
       "publisher": "NEOPLE",
@@ -321,7 +321,7 @@
       "published_on": "2026-11-26",
       "status": "ongoing",
       "event_format": "full_page",
-      "collected_at": "2026-12-14T07:54:04.034451+00:00"
+      "collected_at": "2026-12-15T05:07:38.009472+00:00"
     },
     {
       "publisher": "NEOPLE",
@@ -334,7 +334,7 @@
       "published_on": "2026-11-20",
       "status": "ongoing",
       "event_format": "board",
-      "collected_at": "2026-12-14T07:54:04.034451+00:00"
+      "collected_at": "2026-12-15T05:07:38.009472+00:00"
     },
     {
       "publisher": "NEOPLE",
@@ -347,7 +347,7 @@
       "published_on": "2026-11-12",
       "status": "ongoing",
       "event_format": "full_page",
-      "collected_at": "2026-12-14T07:54:04.034451+00:00"
+      "collected_at": "2026-12-15T05:07:38.009472+00:00"
     },
     {
       "publisher": "NEOPLE",
@@ -360,7 +360,7 @@
       "published_on": "2026-11-12",
       "status": "ongoing",
       "event_format": "full_page",
-      "collected_at": "2026-12-14T07:54:04.034451+00:00"
+      "collected_at": "2026-12-15T05:07:38.009472+00:00"
     },
     {
       "publisher": "NEOPLE",
@@ -373,7 +373,7 @@
       "published_on": "2026-11-12",
       "status": "ongoing",
       "event_format": "full_page",
-      "collected_at": "2026-12-14T07:54:04.034451+00:00"
+      "collected_at": "2026-12-15T05:07:38.009472+00:00"
     },
     {
       "publisher": "NEOPLE",
@@ -386,7 +386,7 @@
       "published_on": "2026-11-12",
       "status": "ongoing",
       "event_format": "full_page",
-      "collected_at": "2026-12-14T07:54:04.034451+00:00"
+      "collected_at": "2026-12-15T05:07:38.009472+00:00"
     },
     {
       "publisher": "NEOPLE",
@@ -399,7 +399,7 @@
       "published_on": "2026-11-12",
       "status": "ongoing",
       "event_format": "full_page",
-      "collected_at": "2026-12-14T07:54:04.034451+00:00"
+      "collected_at": "2026-12-15T05:07:38.009472+00:00"
     },
     {
       "publisher": "NEOPLE",
@@ -412,7 +412,7 @@
       "published_on": "2026-11-12",
       "status": "ongoing",
       "event_format": "board",
-      "collected_at": "2026-12-14T07:54:04.034451+00:00"
+      "collected_at": "2026-12-15T05:07:38.009472+00:00"
     },
     {
       "publisher": "NEOPLE",
@@ -425,7 +425,7 @@
       "published_on": "2026-11-12",
       "status": "ongoing",
       "event_format": "full_page",
-      "collected_at": "2026-12-14T07:54:04.034451+00:00"
+      "collected_at": "2026-12-15T05:07:38.009472+00:00"
     },
     {
       "publisher": "NEOPLE",
@@ -438,7 +438,7 @@
       "published_on": "2026-11-12",
       "status": "ongoing",
       "event_format": "full_page",
-      "collected_at": "2026-12-14T07:54:04.034451+00:00"
+      "collected_at": "2026-12-15T05:07:38.009472+00:00"
     },
     {
       "publisher": "NEOPLE",
@@ -451,7 +451,7 @@
       "published_on": "2026-11-12",
       "status": "ongoing",
       "event_format": "full_page",
-      "collected_at": "2026-12-14T07:54:04.034451+00:00"
+      "collected_at": "2026-12-15T05:07:38.009472+00:00"
     },
     {
       "publisher": "NEOPLE",
@@ -464,7 +464,7 @@
       "published_on": "2026-11-12",
       "status": "ongoing",
       "event_format": "full_page",
-      "collected_at": "2026-12-14T07:54:04.034451+00:00"
+      "collected_at": "2026-12-15T05:07:38.009472+00:00"
     },
     {
       "publisher": "NEOPLE",
@@ -477,7 +477,7 @@
       "published_on": "2026-11-12",
       "status": "ongoing",
       "event_format": "board",
-      "collected_at": "2026-12-14T07:54:04.034451+00:00"
+      "collected_at": "2026-12-15T05:07:38.009472+00:00"
     },
     {
       "publisher": "NEOPLE",
@@ -490,7 +490,7 @@
       "published_on": "2026-11-12",
       "status": "ongoing",
       "event_format": "board",
-      "collected_at": "2026-12-14T07:54:04.034451+00:00"
+      "collected_at": "2026-12-15T05:07:38.009472+00:00"
     },
     {
       "publisher": "NEOPLE",
@@ -503,7 +503,7 @@
       "published_on": "2026-11-05",
       "status": "ongoing",
       "event_format": "full_page",
-      "collected_at": "2026-12-14T07:54:04.034451+00:00"
+      "collected_at": "2026-12-15T05:07:38.009472+00:00"
     },
     {
       "publisher": "NEOPLE",
@@ -516,7 +516,7 @@
       "published_on": "2026-11-05",
       "status": "ongoing",
       "event_format": "board",
-      "collected_at": "2026-12-14T07:54:04.034451+00:00"
+      "collected_at": "2026-12-15T05:07:38.009472+00:00"
     },
     {
       "publisher": "NEOPLE",
@@ -529,7 +529,7 @@
       "published_on": "2026-11-05",
       "status": "ongoing",
       "event_format": "full_page",
-      "collected_at": "2026-12-14T07:54:04.034451+00:00"
+      "collected_at": "2026-12-15T05:07:38.009472+00:00"
     },
     {
       "publisher": "NEOPLE",
@@ -542,7 +542,7 @@
       "published_on": "2026-10-22",
       "status": "ongoing",
       "event_format": "full_page",
-      "collected_at": "2026-12-14T07:54:04.034451+00:00"
+      "collected_at": "2026-12-15T05:07:38.009472+00:00"
     },
     {
       "publisher": "NEOPLE",
@@ -555,7 +555,7 @@
       "published_on": "2026-08-27",
       "status": "ongoing",
       "event_format": "full_page",
-      "collected_at": "2026-12-14T07:54:04.034451+00:00"
+      "collected_at": "2026-12-15T05:07:38.009472+00:00"
     }
   ]
 }
