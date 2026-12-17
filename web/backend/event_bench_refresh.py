@@ -29,7 +29,6 @@ from app.event_bench.nexon_sample import (
     collect_black_desert_events,
     collect_cso_events,
     collect_heroes_events,
-    collect_ragnarok_events,
     collect_audition_events,
     collect_lod_events,
     collect_eternalreturn_events,
@@ -97,7 +96,10 @@ COLLECTORS = {
     "\ud14c\uc77c\uc988\ub7f0\ub108": lambda: collect_via_github_fallback("\ud14c\uc77c\uc988\ub7f0\ub108"),
     "\uce74\uc6b4\ud130\uc2a4\ud2b8\ub77c\uc774\ud06c \uc628\ub77c\uc778": collect_cso_events,
     "\ub9c8\ube44\ub178\uae30 \uc601\uc6c5\uc804": collect_heroes_events,
-    "\ub77c\uadf8\ub098\ub85c\ud06c": collect_ragnarok_events,
+    # ro.gnjoy.com\uc774 \uc6b4\uc601 \uc11c\ubc84(Oracle Cloud) IP\ub97c 403\uc73c\ub85c \ub9c9\ub294 \uac78 \uc9c1\uc811 \ud655\uc778\ud574
+    # (2026-12-17) \ud14c\uc77c\uc988\ub7f0\ub108\uc640 \uac19\uc740 GitHub Actions \uc6b0\ud68c \uacbd\ub85c\ub85c \ubc14\uafbc\ub2e4 \u2014
+    # fallback_collect.py\uc758 COLLECTORS\uc5d0\ub3c4 \uac19\uc774 \ub4f1\ub85d\ud574\ub46c\uc57c \ud55c\ub2e4.
+    "\ub77c\uadf8\ub098\ub85c\ud06c": lambda: collect_via_github_fallback("\ub77c\uadf8\ub098\ub85c\ud06c"),
     "\uc624\ub514\uc158": collect_audition_events,
     "\uc0ac\uc774\ud37c\uc988": lambda: collect_via_github_fallback("\uc0ac\uc774\ud37c\uc988"),
     "\ub354 \ud30c\uc774\ub110\uc2a4": lambda: collect_via_github_fallback("\ub354 \ud30c\uc774\ub110\uc2a4"),

@@ -1010,18 +1010,29 @@ def collect_wp_events() -> list[EventCandidate]:
     return candidates
 
 
-def _eventon_full_page_entry(item: dict) -> dict | None:
+def _eventon_full_page_entry(item: dict, include_board: bool = False) -> tuple[dict, str] | None:
     """NC\uc758 \uacf5\uc6a9 '\uc774\ubca4\ud2b8ON' \ud50c\ub7ab\ud3fc\uc740 \ub85c\uc2a4\ud2b8\uc544\ud06c\uc640 \ub2ec\ub9ac \uac01 \ud56d\ubaa9\uc774 \uc2e4\uc81c\ub85c
     \uc5b4\ub514\ub85c \uc5f0\uacb0\ub418\ub294\uc9c0\ub97c URL \ud328\ud134 \ucd94\uce21 \uc5c6\uc774 marketingEntrySet[].entryType\ub85c
     \uc9c1\uc811 \uc54c\ub824\uc900\ub2e4 \u2014 "promo"\ub294 \uc804\uc6a9 \ub79c\ub529 \ud398\uc774\uc9c0(\ud480\ud398\uc774\uc9c0), "link_board"\ub294
-    \uac8c\uc2dc\ud310 \uae00, "link"\ub294 \uc678\ubd80 \ub9c1\ud06c. \uac8c\uc2dc\ud310/\uc678\ubd80 \ub9c1\ud06c\ub9cc \uc788\ub294 \ud56d\ubaa9\uc740 \uc81c\uc678\ud558\uace0,
-    \ud480\ud398\uc774\uc9c0 entry\uac00 \uc788\uc73c\uba74(\ubcf4\ud1b5 \uae30\uae30\ubcc4\ub85c \uc911\ubcf5) PC(NORMAL)\uc6a9\uc744 \uc6b0\uc120
-    \ub3cc\ub824\uc900\ub2e4 \u2014 \uc2e4\uce21 \ud655\uc778: lineagem.plaync.com/eventon 13\uac74 \uc911 2\uac74\ub9cc promo,
-    \ub098\uba38\uc9c0 11\uac74\uc740 board \uae00\uc774\uc5c8\ub2e4."""
+    \uac8c\uc2dc\ud310 \uae00, "link"\ub294 \uc678\ubd80 \ub9c1\ud06c. \ud480\ud398\uc774\uc9c0 entry\uac00 \uc788\uc73c\uba74(\ubcf4\ud1b5 \uae30\uae30\ubcc4\ub85c
+    \uc911\ubcf5) PC(NORMAL)\uc6a9\uc744 \uc6b0\uc120 \ub3cc\ub824\uc900\ub2e4.
+
+    include_board=False(\uae30\ubcf8)\uba74 \uac8c\uc2dc\ud310/\uc678\ubd80 \ub9c1\ud06c\ub9cc \uc788\ub294 \ud56d\ubaa9\uc740 \uc81c\uc678\ud55c\ub2e4 \u2014
+    \uc2e4\uce21 \ud655\uc778: lineagem.plaync.com/eventon 13\uac74 \uc911 2\uac74\ub9cc promo, \ub098\uba38\uc9c0
+    11\uac74\uc740 board \uae00\uc774\uc5c8\ub2e4. \ud558\uc9c0\ub9cc 2026-12-17 \uc7ac\ud655\uc778 \uc2dc \ub9ac\ub2c8\uc9c0M\uc740 \uc9c4\ud589 \uc911\uc778
+    9\uac74\uc774 \uc804\ubd80 board\uc600\ub2e4 \u2014 \uc6b4\uc601 \ucabd\uc774 \uc774\ubca4\ud2b8\ub97c \ub2e4 \uac8c\uc2dc\ud310 \uae00\ub85c\ub9cc \uc62c\ub9ac\ub294
+    \uc2dc\uae30\uc5d0\ub294 promo \uc804\uc6a9 \ud544\ud130\uac00 "\ud56d\uc0c1 0\uac74"\uc73c\ub85c \uba48\ucdb0\ubc84\ub9b0\ub2e4. \uadf8\ub798\uc11c \ub9ac\ub2c8\uc9c0M\ub9cc
+    include_board=True\ub85c \ud638\ucd9c\ud574 board\ub3c4 \ud3ec\ud568\uc2dc\ud0a4\ub418, \ubc18\ud658\uac12\uc5d0 \uc2e4\uc81c \uc885\ub958
+    ("full_page"/"board")\ub97c \uac19\uc774 \ub3cc\ub824\uc918 \ud638\ucd9c\ubd80\uac00 event_format\uc744 \uc815\uc9c1\ud558\uac8c
+    \uae30\ub85d\ud558\uac8c \ud55c\ub2e4. \ub2e4\ub978 \uac8c\uc784(\ub9ac\ub2c8\uc9c01 \ub4f1)\uc740 \uae30\uc874\ucc98\ub7fc promo\ub9cc \ubaa8\uc740\ub2e4."""
     entries = [e for e in (item.get("marketingEntrySet") or []) if e.get("entryType") == "promo" and e.get("entryUrl")]
-    if not entries:
-        return None
-    return next((e for e in entries if e.get("entryDevice") == "NORMAL"), entries[0])
+    if entries:
+        return next((e for e in entries if e.get("entryDevice") == "NORMAL"), entries[0]), "full_page"
+    if include_board:
+        board_entries = [e for e in (item.get("marketingEntrySet") or []) if e.get("entryType") == "link_board" and e.get("entryUrl")]
+        if board_entries:
+            return next((e for e in board_entries if e.get("entryDevice") == "NORMAL"), board_entries[0]), "board"
+    return None
 
 
 def _eventon_hero_image(item: dict) -> str | None:
@@ -1029,7 +1040,7 @@ def _eventon_hero_image(item: dict) -> str | None:
     return additions.get("eventListImgUrl") or additions.get("eventListSmallImgUrl") or additions.get("snsImgUrl")
 
 
-def _collect_nc_eventon_game(game: str, domain_tag: str) -> list[EventCandidate]:
+def _collect_nc_eventon_game(game: str, domain_tag: str, include_board: bool = False) -> list[EventCandidate]:
     """NC \ud55c \uac8c\uc784\uc758 \uc9c4\ud589 \uc911 \uc774\ubca4\ud2b8 \uc911, \uac8c\uc2dc\ud310 \uae00\uc774 \uc544\ub2c8\ub77c \uc804\uc6a9 \ud480\ud398\uc774\uc9c0\ub85c
     \uc5f0\uacb0\ub418\ub294 \uac83\ub9cc \ubaa8\uc740\ub2e4. \uc774\uc804\uc5d0\ub294 LINEAGE_EVENTON_API_URL(promotion.plaync.
     com/eventon/on)\uc744 \ud638\ucd9c\ud588\ub294\ub370, \uc774 \uc5d4\ub4dc\ud3ec\uc778\ud2b8\ub294 \uad00\ub9ac\uc790\uc6a9 \ube48 \uc54c\ub9bc
@@ -1045,9 +1056,10 @@ def _collect_nc_eventon_game(game: str, domain_tag: str) -> list[EventCandidate]
         list_url = f"{NC_EVENTON_API_URL}?tag={tag}&status=RUNNING&pageSize=50&page={page}"
         payload = json.loads(_fetch_html(list_url))
         for item in payload.get("content", []):
-            entry = _eventon_full_page_entry(item)
-            if entry is None:
+            found = _eventon_full_page_entry(item, include_board=include_board)
+            if found is None:
                 continue
+            entry, event_format = found
             event_url = (entry.get("entryUrl") or "").strip()
             title = (item.get("itemTitle") or "").strip()
             if not event_url or not title or event_url in seen:
@@ -1058,7 +1070,7 @@ def _collect_nc_eventon_game(game: str, domain_tag: str) -> list[EventCandidate]
                 hero_image_url=_eventon_hero_image(item),
                 starts_on=(item.get("itemStart") or "")[:10] or None,
                 ends_on=(item.get("itemEnd") or "")[:10] or None,
-                published_on=None, status="ongoing", event_format="full_page", collected_at=collected_at,
+                published_on=None, status="ongoing", event_format=event_format, collected_at=collected_at,
             ))
         if payload.get("last", True):
             break
@@ -1072,8 +1084,10 @@ def collect_lineage_events() -> list[EventCandidate]:
 
 
 def collect_lineagem_events() -> list[EventCandidate]:
-    """Collect official Lineage M EventON full-page cards (board posts excluded)."""
-    return _collect_nc_eventon_game("\ub9ac\ub2c8\uc9c0M", "DOMAIN_LINEAGEM")
+    """Collect official Lineage M EventON cards \u2014 full-page (promo) preferred, but
+    board posts included too (2026-12-17: \uc6b4\uc601 \uc911\uc778 9\uac74\uc774 \uc804\ubd80 board\ub77c promo \uc804\uc6a9
+    \ud544\ud130\ub9cc\uc73c\ub85c\ub294 \ud56d\uc0c1 0\uac74\uc774\uc5c8\ub2e4. see _eventon_full_page_entry)."""
+    return _collect_nc_eventon_game("\ub9ac\ub2c8\uc9c0M", "DOMAIN_LINEAGEM", include_board=True)
 
 
 def collect_blade_and_soul_events() -> list[EventCandidate]:

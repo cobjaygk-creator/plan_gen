@@ -6,6 +6,7 @@ from app.event_bench.nexon_sample import (
     _baram_banner_images,
     _date_parts_md,
     _event_format,
+    _eventon_full_page_entry,
     _extract_balanced_array,
     _headers_for,
     _is_gersang_excluded,
@@ -16,6 +17,38 @@ from app.event_bench.nexon_sample import (
     _parse_wp_date_range,
     _thefinals_slug,
 )
+
+
+def _eventon_item(*entries: dict) -> dict:
+    return {"itemTitle": "이벤트", "marketingEntrySet": list(entries)}
+
+
+def test_eventon_full_page_entry_prefers_promo_over_board():
+    item = _eventon_item(
+        {"entryType": "link_board", "entryUrl": "https://board", "entryDevice": "NORMAL"},
+        {"entryType": "promo", "entryUrl": "https://promo", "entryDevice": "NORMAL"},
+    )
+    entry, event_format = _eventon_full_page_entry(item, include_board=True)
+    assert (entry["entryUrl"], event_format) == ("https://promo", "full_page")
+
+
+def test_eventon_full_page_entry_excludes_board_by_default():
+    # 2026-12-17 실측: 리니지M의 진행 중인 9건이 전부 board뿐이었다 — 이
+    # 함수가 기본값으로 board를 거르는 동작은 다른 게임(리니지1 등)에서
+    # 여전히 그대로 유지돼야 한다.
+    item = _eventon_item({"entryType": "link_board", "entryUrl": "https://board", "entryDevice": "NORMAL"})
+    assert _eventon_full_page_entry(item) is None
+
+
+def test_eventon_full_page_entry_includes_board_when_asked_and_no_promo_exists():
+    item = _eventon_item({"entryType": "link_board", "entryUrl": "https://board", "entryDevice": "NORMAL"})
+    entry, event_format = _eventon_full_page_entry(item, include_board=True)
+    assert (entry["entryUrl"], event_format) == ("https://board", "board")
+
+
+def test_eventon_full_page_entry_ignores_external_link_only_items():
+    item = _eventon_item({"entryType": "link", "entryUrl": "https://external", "entryDevice": "NORMAL"})
+    assert _eventon_full_page_entry(item, include_board=True) is None
 
 
 def test_date_parts_md_parses_month_day_range_within_same_year():
