@@ -38,8 +38,8 @@ from .ai_editorial_policy import ai_editorial_cap, ai_editorial_score, is_ai_con
 # Not hardcoded (spec section 22) — override via .env if the account uses
 # a different model. Defaults to a known-available cheap OpenAI model
 # rather than guessing at the spec's own "GPT-5.4 nano" placeholder name.
-BRIEF_AI_PROVIDER = os.environ.get("BRIEF_AI_PROVIDER", "anthropic")
-CLASSIFIER_MODEL = os.environ.get("BRIEF_CLASSIFIER_MODEL", "claude-haiku-4-5-20251001")
+BRIEF_AI_PROVIDER = os.environ.get("BRIEF_AI_PROVIDER", "openai")
+CLASSIFIER_MODEL = os.environ.get("BRIEF_CLASSIFIER_MODEL", "gpt-4o-mini")
 
 SYSTEM_PROMPT = """\
 너는 게임업계와 AI업계 뉴스를 분류하는 리서치 어시스턴트다. 기사 제목과
