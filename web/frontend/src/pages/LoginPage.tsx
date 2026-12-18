@@ -63,10 +63,10 @@ export function LoginPage() {
         </p>
         <form onSubmit={handleSubmit}>
           <div className="field">
-            <label htmlFor="li-email">이메일</label>
+            <label htmlFor="li-email">이메일 또는 아이디</label>
             <input
               id="li-email"
-              type="email"
+              type="text"
               autoComplete="username"
               value={email}
               onChange={(e) => setEmail(e.target.value)}
