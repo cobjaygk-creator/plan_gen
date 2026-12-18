@@ -10,7 +10,7 @@ import logging
 
 import httpx
 
-from .config import MAIL_FROM, RESEND_API_KEY
+from .config import MAIL_FROM, MAIL_TEST_REDIRECT_TO, RESEND_API_KEY
 
 logger = logging.getLogger(__name__)
 
@@ -21,24 +21,36 @@ class MailError(Exception):
     pass
 
 
+def _apply_test_redirect(to_email: str, subject: str, html: str) -> tuple[str, str, str]:
+    """MAIL_TEST_REDIRECT_TO가 설정돼 있으면 실제 수신자 대신 그 주소로 보내고,
+    원래 보내려던 대상이 누구였는지 제목과 본문 맨 위에 표시한다."""
+    if not MAIL_TEST_REDIRECT_TO:
+        return to_email, subject, html
+    labeled_subject = f"[대상: {to_email}] {subject}"
+    labeled_html = f"<p><b>[테스트 발송 — 원래 수신자: {to_email}]</b></p>{html}"
+    return MAIL_TEST_REDIRECT_TO, labeled_subject, labeled_html
+
+
 def send_verification_email(to_email: str, verify_url: str) -> None:
     if not RESEND_API_KEY:
         logger.warning("RESEND_API_KEY 미설정 — 실제 발송 대신 인증 링크만 로그에 남김: %s -> %s", to_email, verify_url)
         return
 
+    subject = "[UX Insight] 가입 메일 인증"
     html = (
         "<p>UX Insight 가입을 완료하려면 아래 버튼을 눌러 메일 인증을 끝내 주세요.</p>"
         f'<p><a href="{verify_url}">메일 인증하기</a></p>'
         "<p>이 링크는 24시간 동안만 유효합니다. 본인이 요청한 가입이 아니라면 이 메일을 무시해 주세요.</p>"
     )
+    send_to, subject, html = _apply_test_redirect(to_email, subject, html)
     try:
         response = httpx.post(
             _RESEND_URL,
             headers={"Authorization": f"Bearer {RESEND_API_KEY}"},
             json={
                 "from": MAIL_FROM,
-                "to": [to_email],
-                "subject": "[UX Insight] 가입 메일 인증",
+                "to": [send_to],
+                "subject": subject,
                 "html": html,
             },
             timeout=10,

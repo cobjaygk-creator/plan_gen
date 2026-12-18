@@ -39,6 +39,11 @@ SESSION_MAX_AGE_SECONDS = 60 * 60 * 24 * 7  # 7 days
 RESEND_API_KEY = os.environ.get("RESEND_API_KEY", "")
 MAIL_FROM = os.environ.get("MAIL_FROM", "onboarding@resend.dev")
 
+# 테스트 기간에는 실제 수신자 대신 이 주소로만 보내고, 원래 수신자가 누구였는지
+# 제목/본문에 표시한다 — 여러 명에게 실제로 다 보낼 수 없을 때 한 사람이 전부
+# 확인하기 위한 용도. 비워두면(기본값) 평소대로 실제 수신자에게 보낸다.
+MAIL_TEST_REDIRECT_TO = os.environ.get("MAIL_TEST_REDIRECT_TO", "")
+
 # 자율 가입을 허용할 메일 도메인 — 그 외 도메인은 /auth/register가 거부한다.
 SIGNUP_EMAIL_DOMAIN = os.environ.get("SIGNUP_EMAIL_DOMAIN", "actoz.com")
 

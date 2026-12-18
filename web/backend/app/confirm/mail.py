@@ -11,7 +11,7 @@ import logging
 
 import httpx
 
-from ..config import MAIL_FROM, RESEND_API_KEY
+from ..config import MAIL_FROM, MAIL_TEST_REDIRECT_TO, RESEND_API_KEY
 from .models import ConfirmRequest
 
 logger = logging.getLogger(__name__)
@@ -29,11 +29,18 @@ def _send(to_email: str, subject: str, html: str) -> None:
     if not RESEND_API_KEY:
         logger.warning("RESEND_API_KEY 미설정 — 실제 발송 대신 로그만 남김: %s / %s", to_email, subject)
         return
+    send_to = to_email
+    if MAIL_TEST_REDIRECT_TO:
+        # 테스트 기간: 실제 수신자 대신 한 주소로 몰아 보내고, 원래 수신자를
+        # 제목/본문에 표시한다 — mail.py의 _apply_test_redirect와 같은 원칙.
+        subject = f"[대상: {to_email}] {subject}"
+        html = f"<p><b>[테스트 발송 — 원래 수신자: {to_email}]</b></p>{html}"
+        send_to = MAIL_TEST_REDIRECT_TO
     try:
         response = httpx.post(
             _RESEND_URL,
             headers={"Authorization": f"Bearer {RESEND_API_KEY}"},
-            json={"from": MAIL_FROM, "to": [to_email], "subject": subject, "html": html},
+            json={"from": MAIL_FROM, "to": [send_to], "subject": subject, "html": html},
             timeout=10,
         )
         response.raise_for_status()
