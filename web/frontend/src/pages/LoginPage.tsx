@@ -1,7 +1,7 @@
 import { useState, type FormEvent } from "react";
-import { Navigate, useLocation, useNavigate } from "react-router-dom";
+import { Link, Navigate, useLocation, useNavigate } from "react-router-dom";
 import { useAuth } from "../auth/AuthContext";
-import { ApiError } from "../api/client";
+import { api, ApiError } from "../api/client";
 import "./LoginPage.css";
 
 export function LoginPage() {
@@ -11,6 +11,8 @@ export function LoginPage() {
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [error, setError] = useState<string | null>(null);
+  const [needsVerification, setNeedsVerification] = useState(false);
+  const [resendMessage, setResendMessage] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
 
   if (user) {
@@ -21,15 +23,28 @@ export function LoginPage() {
   async function handleSubmit(e: FormEvent) {
     e.preventDefault();
     setError(null);
+    setNeedsVerification(false);
+    setResendMessage(null);
     setSubmitting(true);
     try {
       await login(email, password);
       navigate("/", { replace: true });
     } catch (err) {
-      setError(err instanceof ApiError ? err.message : "로그인에 실패했습니다.");
+      if (err instanceof ApiError) {
+        setError(err.message);
+        setNeedsVerification(err.status === 403);
+      } else {
+        setError("로그인에 실패했습니다.");
+      }
     } finally {
       setSubmitting(false);
     }
+  }
+
+  async function handleResend() {
+    setResendMessage(null);
+    const res = await api.resendVerification(email);
+    setResendMessage(res.message);
   }
 
   return (
@@ -70,11 +85,19 @@ export function LoginPage() {
             />
           </div>
           {error && <div className="error-text">{error}</div>}
+          {needsVerification && !resendMessage && (
+            <button type="button" className="btn btn-ghost" style={{ width: "100%" }} onClick={handleResend}>
+              인증 메일 다시 받기
+            </button>
+          )}
+          {resendMessage && <div className="lede" style={{ marginBottom: 0 }}>{resendMessage}</div>}
           <button type="submit" className="btn btn-primary" style={{ width: "100%" }} disabled={submitting}>
             {submitting ? "로그인 중..." : "로그인"}
           </button>
         </form>
-        <div className="login-foot">계정이 없으신가요? 관리자에게 초대를 요청하세요.</div>
+        <div className="login-foot">
+          계정이 없으신가요? <Link to="/signup">회원가입</Link>
+        </div>
       </div>
     </div>
   );

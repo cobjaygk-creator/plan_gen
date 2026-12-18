@@ -3,6 +3,8 @@ import { AuthProvider } from "./auth/AuthContext";
 import { AdminRoute } from "./components/AdminRoute";
 import { AppShell } from "./components/AppShell";
 import { LoginPage } from "./pages/LoginPage";
+import { SignupPage } from "./pages/SignupPage";
+import { VerifyResultPage } from "./pages/VerifyResultPage";
 import { DashboardPage } from "./pages/DashboardPage";
 import { GeneratePage } from "./pages/GeneratePage";
 import { HistoryPage } from "./pages/HistoryPage";
@@ -24,6 +26,8 @@ function App() {
       <AuthProvider>
         <Routes>
           <Route path="/login" element={<LoginPage />} />
+          <Route path="/signup" element={<SignupPage />} />
+          <Route path="/verify-result" element={<VerifyResultPage />} />
           <Route element={<AppShell />}>
             <Route index element={<DashboardPage />} />
             <Route path="event-bench" element={<EventBenchPage />} />

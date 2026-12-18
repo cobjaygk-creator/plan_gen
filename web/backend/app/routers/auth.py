@@ -1,16 +1,110 @@
+from datetime import timedelta
+
 from sqlalchemy import select
 from fastapi import APIRouter, Depends, HTTPException, Request, status
+from fastapi.responses import RedirectResponse
 from sqlalchemy.orm import Session
 
+from ..config import SIGNUP_EMAIL_DOMAIN
 from ..database import get_db
 from ..deps import get_current_user, require_admin
-from ..models import AccessLog, SiteVisit, User
-from ..schemas import AccessLogOut, LoginRequest, SiteVisitOut, UserOut
-from ..security import verify_password
+from ..mail import MailError, send_verification_email
+from ..models import AccessLog, EmailVerificationToken, SiteVisit, User, _utcnow
+from ..schemas import (
+    AccessLogOut, LoginRequest, MessageOut, RegisterRequest, ResendVerificationRequest, SiteVisitOut, UserOut,
+)
+from ..security import hash_password, verify_password
+from ..tokens import generate_token, hash_token
 
 router = APIRouter(prefix="/auth", tags=["auth"])
 
 _ACCESS_LOG_LIMIT = 200
+_VERIFY_TOKEN_TTL = timedelta(hours=24)
+_RESEND_COOLDOWN = timedelta(seconds=60)
+
+
+def _issue_verification_token(db: Session, user: User) -> str:
+    token = generate_token()
+    db.add(EmailVerificationToken(
+        user_id=user.id, token_hash=hash_token(token), expires_at=_utcnow() + _VERIFY_TOKEN_TTL,
+    ))
+    db.commit()
+    return token
+
+
+def _verify_url(request: Request, token: str) -> str:
+    return str(request.base_url) + f"auth/verify?token={token}"
+
+
+@router.post("/register", response_model=MessageOut, status_code=status.HTTP_201_CREATED)
+def register(body: RegisterRequest, request: Request, db: Session = Depends(get_db)):
+    email = body.email.lower()
+    if not email.endswith(f"@{SIGNUP_EMAIL_DOMAIN}"):
+        raise HTTPException(status.HTTP_400_BAD_REQUEST, f"{SIGNUP_EMAIL_DOMAIN} 메일 주소만 가입할 수 있습니다.")
+    if db.query(User).filter(User.email == email).first() is not None:
+        # 내부 직원 전용 도구라 이메일 존재 여부를 굳이 숨기지 않는다(로그인의
+        # "계정 유무를 안 밝힌다" 방침과는 다른 판단 — 가입 흐름에서는 "이미
+        # 있다"를 바로 알려주는 쪽이 사용자에게 훨씬 도움이 된다).
+        raise HTTPException(status.HTTP_409_CONFLICT, "이미 가입된 이메일입니다. 로그인해 주세요.")
+
+    user = User(email=email, password_hash=hash_password(body.password), name=body.name, is_verified=False)
+    db.add(user)
+    db.commit()
+    db.refresh(user)
+
+    token = _issue_verification_token(db, user)
+    try:
+        send_verification_email(email, _verify_url(request, token))
+    except MailError:
+        # 계정은 이미 만들어졌다 — 굳이 롤백하지 않는다(메일 서비스 장애일
+        # 뿐, 가입 자체가 틀린 게 아니다). 재발송으로 복구할 수 있다고 알린다.
+        return MessageOut(message="계정은 생성됐지만 인증 메일 발송에 실패했습니다. 잠시 후 재발송을 시도해 주세요.")
+    return MessageOut(message=f"{email}로 인증 메일을 보냈습니다. 메일함을 확인해 주세요.")
+
+
+@router.get("/verify")
+def verify_email(token: str, db: Session = Depends(get_db)):
+    record = db.query(EmailVerificationToken).filter(EmailVerificationToken.token_hash == hash_token(token)).first()
+    if record is None:
+        return RedirectResponse("/verify-result?ok=0&reason=invalid")
+    if record.used_at is not None:
+        return RedirectResponse("/verify-result?ok=0&reason=used")
+    if record.expires_at < _utcnow():
+        return RedirectResponse(f"/verify-result?ok=0&reason=expired")
+
+    record.used_at = _utcnow()
+    user = db.get(User, record.user_id)
+    user.is_verified = True
+    db.commit()
+    return RedirectResponse("/verify-result?ok=1")
+
+
+@router.post("/resend-verification", response_model=MessageOut)
+def resend_verification(body: ResendVerificationRequest, request: Request, db: Session = Depends(get_db)):
+    # 가입 여부를 추측하는 용도로 악용되지 않게, 실제로 뭘 했든 항상 같은
+    # 응답을 돌려준다(register와 달리 이 엔드포인트는 반복 호출될 수 있어서
+    # 노출 위험이 더 크다고 보고 다르게 다룬다).
+    generic = MessageOut(message="입력하신 메일이 가입되어 있고 아직 인증 전이라면, 인증 메일을 다시 보냈습니다.")
+    email = body.email.lower()
+    user = db.query(User).filter(User.email == email).first()
+    if user is None or user.is_verified:
+        return generic
+
+    last = (
+        db.query(EmailVerificationToken)
+        .filter(EmailVerificationToken.user_id == user.id)
+        .order_by(EmailVerificationToken.created_at.desc())
+        .first()
+    )
+    if last is not None and _utcnow() - last.created_at < _RESEND_COOLDOWN:
+        return generic  # 너무 잦은 재발송 요청은 조용히 무시
+
+    token = _issue_verification_token(db, user)
+    try:
+        send_verification_email(email, _verify_url(request, token))
+    except MailError:
+        pass  # 발송 실패도 같은 메시지로 — 사용자는 잠시 후 다시 누르면 된다
+    return generic
 
 
 @router.post("/login", response_model=UserOut)
@@ -20,6 +114,8 @@ def login(body: LoginRequest, request: Request, db: Session = Depends(get_db)):
         # same message for "no such account" and "wrong password" — don't
         # leak which one it was
         raise HTTPException(status.HTTP_401_UNAUTHORIZED, "이메일 또는 비밀번호가 올바르지 않습니다.")
+    if not user.is_verified:
+        raise HTTPException(status.HTTP_403_FORBIDDEN, "메일 인증을 완료해야 로그인할 수 있습니다.")
     request.session["user_id"] = user.id
     db.add(AccessLog(
         user_id=user.id, email=user.email,

@@ -39,6 +39,12 @@ export const api = {
     request<User>("/auth/login", { method: "POST", body: JSON.stringify({ email, password }) }),
   logout: () => request<{ ok: boolean }>("/auth/logout", { method: "POST" }),
   me: () => request<User>("/auth/me"),
+  register: (email: string, password: string, name: string) =>
+    request<{ message: string }>("/auth/register", {
+      method: "POST", body: JSON.stringify({ email, password, name }),
+    }),
+  resendVerification: (email: string) =>
+    request<{ message: string }>("/auth/resend-verification", { method: "POST", body: JSON.stringify({ email }) }),
   getCollectionHistory: () => request<CollectionHistory>("/event-bench/collection-history"),
   listAccessLogs: () => request<AccessLog[]>("/auth/access-logs"),
   listSiteVisits: () => request<SiteVisit[]>("/auth/site-visits"),

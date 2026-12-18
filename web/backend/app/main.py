@@ -28,6 +28,14 @@ if "wireframe_generations" in inspect(engine).get_table_names():
     if "output_path" not in columns:
         with engine.begin() as connection:
             connection.execute(text("ALTER TABLE wireframe_generations ADD COLUMN output_path VARCHAR(500)"))
+if "users" in inspect(engine).get_table_names():
+    columns = {column["name"] for column in inspect(engine).get_columns("users")}
+    if "is_verified" not in columns:
+        # 이 칸이 생기기 전부터 있던 계정(관리자가 직접 만든 계정)은 전부
+        # 이미 검증된 것으로 취급한다 — 안 그러면 자율 가입 기능을 넣는
+        # 순간 기존 계정 전부가 로그인이 막혀버린다.
+        with engine.begin() as connection:
+            connection.execute(text("ALTER TABLE users ADD COLUMN is_verified BOOLEAN DEFAULT 1"))
 
 
 @asynccontextmanager
@@ -86,8 +94,10 @@ if _FRONTEND_DIST.is_dir():
 
     @app.get("/{full_path:path}")
     def spa(full_path: str, request: Request, db: Session = Depends(get_db)):
-        candidate = _FRONTEND_DIST / full_path
-        if full_path and candidate.is_file():
+        # ../ 로 dist 밖의 파일(.env, DB 등)을 읽지 못하도록 실제 경로가
+        # dist 안인지 확인한다.
+        candidate = (_FRONTEND_DIST / full_path).resolve()
+        if full_path and candidate.is_file() and candidate.is_relative_to(_FRONTEND_DIST.resolve()):
             return FileResponse(candidate)
         # 로그인 없이 쓰는 시스템이라 실제 방문 통계는 로그인이 아니라
         # 여기서 잡는다 — index.html을 내려줄 때만(정적 파일 자체를

@@ -1,10 +1,11 @@
-"""SQLAlchemy models — users (self-managed accounts, admin-created via
-create_user.py, no public signup) and generations (one row per
-request.xlsx -> .pptx run, mirrors the "생성 이력" screen)."""
+"""SQLAlchemy models — users (self-service signup restricted to the
+회사 메일 도메인, email verification required before login — see
+routers/auth.py's /auth/register·/auth/verify) and generations (one row
+per request.xlsx -> .pptx run, mirrors the "생성 이력" screen)."""
 import enum
 from datetime import datetime, timezone
 
-from sqlalchemy import DateTime, ForeignKey, Integer, String, Text
+from sqlalchemy import Boolean, DateTime, ForeignKey, Integer, String, Text
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 from sqlalchemy.types import TypeDecorator
 
@@ -43,6 +44,9 @@ class User(Base):
     email: Mapped[str] = mapped_column(String(255), unique=True, index=True)
     password_hash: Mapped[str] = mapped_column(String(255))
     name: Mapped[str] = mapped_column(String(100))
+    # 자율 가입 계정은 메일 인증 전까지 False — 기존(이 칸이 생기기 전) 계정은
+    # main.py의 추가형 마이그레이션이 전부 True로 채워 로그인이 막히지 않게 한다.
+    is_verified: Mapped[bool] = mapped_column(Boolean, default=False)
     created_at: Mapped[datetime] = mapped_column(UTCDateTime(), default=_utcnow)
 
     generations: Mapped[list["Generation"]] = relationship(back_populates="user")
@@ -109,6 +113,22 @@ class WireframeGeneration(Base):
     error_message: Mapped[str | None] = mapped_column(Text, nullable=True)
     created_at: Mapped[datetime] = mapped_column(UTCDateTime(), default=_utcnow)
     completed_at: Mapped[datetime | None] = mapped_column(UTCDateTime(), nullable=True)
+
+
+class EmailVerificationToken(Base):
+    """가입 메일 인증용 1회성 토큰. 토큰 자체는 비밀번호처럼 해시로만 저장한다
+    (sha256 — 무작위 고엔트로피 값이라 비밀번호용 느린 해시(bcrypt)는 필요
+    없다, tokens.py 참고). 계정당 여러 개 쌓일 수 있다(재발송마다 새로
+    만들고 이전 것들은 그냥 둔다 — 만료 시각만 지키면 되므로)."""
+
+    __tablename__ = "email_verification_tokens"
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True)
+    user_id: Mapped[int] = mapped_column(ForeignKey("users.id"), index=True)
+    token_hash: Mapped[str] = mapped_column(String(64), unique=True, index=True)
+    created_at: Mapped[datetime] = mapped_column(UTCDateTime(), default=_utcnow)
+    expires_at: Mapped[datetime] = mapped_column(UTCDateTime())
+    used_at: Mapped[datetime | None] = mapped_column(UTCDateTime(), nullable=True)
 
 
 class WireframeEdit(Base):

@@ -67,10 +67,10 @@ def client(db_factory, tmp_path, monkeypatch):
 
 @pytest.fixture()
 def make_user(db_factory):
-    def _make_user(email="user@example.com", password="hunter2", name="테스트유저"):
+    def _make_user(email="user@example.com", password="hunter2", name="테스트유저", is_verified=True):
         db = db_factory()
         try:
-            user = User(email=email, password_hash=hash_password(password), name=name)
+            user = User(email=email, password_hash=hash_password(password), name=name, is_verified=is_verified)
             db.add(user)
             db.commit()
             db.refresh(user)

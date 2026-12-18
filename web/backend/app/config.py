@@ -34,6 +34,14 @@ SESSION_SECRET_KEY = os.environ.get("SESSION_SECRET_KEY", "dev-only-insecure-sec
 SESSION_COOKIE_NAME = "plan_gen_session"
 SESSION_MAX_AGE_SECONDS = 60 * 60 * 24 * 7  # 7 days
 
+# 가입 메일 인증(Resend) — RESEND_API_KEY가 없으면 mail.py가 실제 발송 대신
+# 링크를 로그로만 남긴다(로컬 개발용 안전한 기본값, 다른 설정들과 같은 원칙).
+RESEND_API_KEY = os.environ.get("RESEND_API_KEY", "")
+MAIL_FROM = os.environ.get("MAIL_FROM", "onboarding@resend.dev")
+
+# 자율 가입을 허용할 메일 도메인 — 그 외 도메인은 /auth/register가 거부한다.
+SIGNUP_EMAIL_DOMAIN = os.environ.get("SIGNUP_EMAIL_DOMAIN", "actoz.com")
+
 # 업계동향/타사 이벤트/타사 사이트는 로그인 없이 공개 열람할 수 있게 열었다
 # (get_current_user_optional 참고). 새로고침 등 실제 비용(LLM 호출)이 드는
 # 작업은 여전히 로그인을 요구하지만 이 계정으로 제한하지는 않는다 — 팀

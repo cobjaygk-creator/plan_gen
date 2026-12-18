@@ -1,3 +1,132 @@
+def _captured_mail(monkeypatch):
+    """send_verification_email을 가짜로 바꿔 실제 네트워크 호출 없이 (받는
+    사람, 인증 링크)를 받아적게 한다."""
+    sent = []
+    monkeypatch.setattr(
+        "app.routers.auth.send_verification_email",
+        lambda to_email, verify_url: sent.append((to_email, verify_url)),
+    )
+    return sent
+
+
+def _extract_token(verify_url: str) -> str:
+    return verify_url.split("token=", 1)[1]
+
+
+def test_register_rejects_non_company_domain(client, monkeypatch):
+    _captured_mail(monkeypatch)
+    res = client.post(
+        "/auth/register", json={"email": "kim@gmail.com", "password": "correcthorse", "name": "김기획"},
+    )
+    assert res.status_code == 400
+
+
+def test_register_sends_a_verification_email_and_creates_an_unverified_account(client, db_factory, monkeypatch):
+    sent = _captured_mail(monkeypatch)
+    res = client.post(
+        "/auth/register", json={"email": "Kim@actoz.com", "password": "correcthorse", "name": "김기획"},
+    )
+    assert res.status_code == 201
+    assert len(sent) == 1
+    to_email, verify_url = sent[0]
+    assert to_email == "kim@actoz.com"  # 소문자로 정규화
+    assert "/auth/verify?token=" in verify_url
+
+    from app.models import User
+    user = db_factory().query(User).filter(User.email == "kim@actoz.com").first()
+    assert user is not None and user.is_verified is False
+
+
+def test_register_rejects_duplicate_email(client, make_user, monkeypatch):
+    _captured_mail(monkeypatch)
+    make_user(email="kim@actoz.com", password="correcthorse")
+    res = client.post(
+        "/auth/register", json={"email": "kim@actoz.com", "password": "another1", "name": "김기획"},
+    )
+    assert res.status_code == 409
+
+
+def test_login_blocked_until_email_is_verified(client, monkeypatch):
+    sent = _captured_mail(monkeypatch)
+    client.post("/auth/register", json={"email": "kim@actoz.com", "password": "correcthorse", "name": "김기획"})
+
+    blocked = client.post("/auth/login", json={"email": "kim@actoz.com", "password": "correcthorse"})
+    assert blocked.status_code == 403
+
+    _, verify_url = sent[0]
+    verify_res = client.get(f"/auth/verify?token={_extract_token(verify_url)}", follow_redirects=False)
+    assert verify_res.status_code in (302, 307)
+    assert verify_res.headers["location"] == "/verify-result?ok=1"
+
+    ok = client.post("/auth/login", json={"email": "kim@actoz.com", "password": "correcthorse"})
+    assert ok.status_code == 200
+
+
+def test_verify_rejects_unknown_token(client):
+    res = client.get("/auth/verify?token=not-a-real-token", follow_redirects=False)
+    assert res.headers["location"] == "/verify-result?ok=0&reason=invalid"
+
+
+def test_verify_rejects_a_token_already_used(client, monkeypatch):
+    sent = _captured_mail(monkeypatch)
+    client.post("/auth/register", json={"email": "kim@actoz.com", "password": "correcthorse", "name": "김기획"})
+    token = _extract_token(sent[0][1])
+
+    first = client.get(f"/auth/verify?token={token}", follow_redirects=False)
+    assert first.headers["location"] == "/verify-result?ok=1"
+
+    second = client.get(f"/auth/verify?token={token}", follow_redirects=False)
+    assert second.headers["location"] == "/verify-result?ok=0&reason=used"
+
+
+def test_verify_rejects_an_expired_token(client, make_user, db_factory, monkeypatch):
+    from datetime import timedelta
+    from app.models import EmailVerificationToken, _utcnow
+    from app.tokens import generate_token, hash_token
+
+    user = make_user(email="kim@actoz.com", password="correcthorse", is_verified=False)
+    token = generate_token()
+    db = db_factory()
+    db.add(EmailVerificationToken(
+        user_id=user.id, token_hash=hash_token(token), expires_at=_utcnow() - timedelta(seconds=1),
+    ))
+    db.commit()
+
+    res = client.get(f"/auth/verify?token={token}", follow_redirects=False)
+    assert res.headers["location"] == "/verify-result?ok=0&reason=expired"
+
+
+def test_resend_verification_gives_the_same_reply_whether_or_not_the_account_exists(client, make_user, monkeypatch):
+    _captured_mail(monkeypatch)
+    make_user(email="verified@actoz.com", password="correcthorse", is_verified=True)
+    make_user(email="pending@actoz.com", password="correcthorse", is_verified=False)
+
+    unknown = client.post("/auth/resend-verification", json={"email": "nobody@actoz.com"})
+    already_verified = client.post("/auth/resend-verification", json={"email": "verified@actoz.com"})
+    pending = client.post("/auth/resend-verification", json={"email": "pending@actoz.com"})
+
+    assert unknown.status_code == already_verified.status_code == pending.status_code == 200
+    assert unknown.json() == already_verified.json() == pending.json()
+
+
+def test_resend_verification_actually_sends_a_new_email_for_a_pending_account(client, make_user, monkeypatch):
+    sent = _captured_mail(monkeypatch)
+    make_user(email="pending@actoz.com", password="correcthorse", is_verified=False)
+
+    client.post("/auth/resend-verification", json={"email": "pending@actoz.com"})
+    assert len(sent) == 1
+    assert sent[0][0] == "pending@actoz.com"
+
+
+def test_resend_verification_is_rate_limited(client, make_user, monkeypatch):
+    sent = _captured_mail(monkeypatch)
+    make_user(email="pending@actoz.com", password="correcthorse", is_verified=False)
+
+    client.post("/auth/resend-verification", json={"email": "pending@actoz.com"})
+    client.post("/auth/resend-verification", json={"email": "pending@actoz.com"})
+    assert len(sent) == 1  # 두 번째는 쿨다운 안에 있어 조용히 무시됨
+
+
 def test_login_with_correct_credentials_succeeds(client, make_user):
     make_user(email="kim@team.com", password="correcthorse", name="김기획")
     res = client.post("/auth/login", json={"email": "kim@team.com", "password": "correcthorse"})
