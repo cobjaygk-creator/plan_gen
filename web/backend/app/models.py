@@ -47,6 +47,13 @@ class User(Base):
     # 자율 가입 계정은 메일 인증 전까지 False — 기존(이 칸이 생기기 전) 계정은
     # main.py의 추가형 마이그레이션이 전부 True로 채워 로그인이 막히지 않게 한다.
     is_verified: Mapped[bool] = mapped_column(Boolean, default=False)
+    # 컨펌 시스템 권한 — "member"는 본인 요청만, "reviewer"(팀장/마스터)는
+    # 전체 요청을 보고 승인/수정요청 액션을 할 수 있다. 이 시스템 하나만을
+    # 위한 구분이라 기존 ADMIN_EMAILS(기획서 생성 등 다른 관리자 화면용)와는
+    # 별개로 둔다.
+    role: Mapped[str] = mapped_column(String(20), default="member")
+    # 컨펌 요청 등록 폼의 "구분" 기본값(가입 시 지정, 매 요청마다 바꿀 수 있음).
+    default_job_type: Mapped[str] = mapped_column(String(20), default="planner")
     created_at: Mapped[datetime] = mapped_column(UTCDateTime(), default=_utcnow)
 
     generations: Mapped[list["Generation"]] = relationship(back_populates="user")

@@ -9,6 +9,7 @@ export function SignupPage() {
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [name, setName] = useState("");
+  const [defaultJobType, setDefaultJobType] = useState<"planner" | "designer">("planner");
   const [error, setError] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
   const [sentMessage, setSentMessage] = useState<string | null>(null);
@@ -18,7 +19,7 @@ export function SignupPage() {
     setError(null);
     setSubmitting(true);
     try {
-      const res = await api.register(email, password, name);
+      const res = await api.register(email, password, name, defaultJobType);
       setSentMessage(res.message);
     } catch (err) {
       setError(err instanceof ApiError ? err.message : "가입 요청에 실패했습니다.");
@@ -83,6 +84,17 @@ export function SignupPage() {
               onChange={(e) => setPassword(e.target.value)}
               required
             />
+          </div>
+          <div className="field">
+            <label htmlFor="su-job-type">담당 구분</label>
+            <select
+              id="su-job-type"
+              value={defaultJobType}
+              onChange={(e) => setDefaultJobType(e.target.value as "planner" | "designer")}
+            >
+              <option value="planner">기획</option>
+              <option value="designer">디자인</option>
+            </select>
           </div>
           {error && <div className="error-text">{error}</div>}
           <button type="submit" className="btn btn-primary" style={{ width: "100%" }} disabled={submitting}>

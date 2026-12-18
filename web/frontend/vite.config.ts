@@ -13,6 +13,7 @@ export default defineConfig({
       '/auth': 'http://localhost:8000',
       '/generations': 'http://localhost:8000',
       '/health': 'http://localhost:8000',
+      '/confirm-requests': 'http://localhost:8000',
     },
   },
 })

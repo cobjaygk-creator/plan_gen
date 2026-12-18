@@ -1,0 +1,113 @@
+.confirm-page {
+  display: flex;
+  flex-direction: column;
+  gap: 24px;
+  max-width: 760px;
+}
+
+.confirm-card {
+  background: #fff;
+  border: 1px solid #e5e5e5;
+  border-radius: 12px;
+  padding: 20px 24px;
+}
+
+.confirm-card h2 {
+  margin: 0 0 16px;
+  font-size: 16px;
+  font-weight: 500;
+}
+
+.confirm-field {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  margin-bottom: 12px;
+}
+
+.confirm-field label {
+  font-size: 13px;
+  color: #666;
+}
+
+.confirm-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  padding: 10px 12px;
+  border: 1px solid #e5e5e5;
+  border-radius: 8px;
+}
+
+.confirm-row + .confirm-row {
+  margin-top: 8px;
+}
+
+.confirm-row-left {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+}
+
+.confirm-row-title {
+  font-size: 14px;
+  font-weight: 500;
+  margin: 0;
+}
+
+.confirm-row-sub {
+  font-size: 12px;
+  color: #999;
+  margin: 2px 0 0;
+}
+
+.confirm-badge-type {
+  font-size: 11px;
+  width: 40px;
+  text-align: center;
+  padding: 3px 0;
+  border-radius: 6px;
+  flex-shrink: 0;
+}
+.confirm-badge-type.planner { background: #e6f1fb; color: #0c447c; }
+.confirm-badge-type.designer { background: #fbeaf0; color: #72243e; }
+
+.confirm-badge-status {
+  font-size: 12px;
+  padding: 4px 10px;
+  border-radius: 6px;
+  flex-shrink: 0;
+}
+.confirm-badge-status.pending { background: #faeeda; color: #633806; }
+.confirm-badge-status.approved { background: #eaf3de; color: #27500a; }
+.confirm-badge-status.needs_fix { background: #fcebeb; color: #791f1f; }
+
+.confirm-empty {
+  color: #999;
+  font-size: 14px;
+  padding: 24px 0;
+  text-align: center;
+}
+
+.confirm-review-list {
+  margin-top: 8px;
+  padding-left: 0;
+  list-style: none;
+  font-size: 13px;
+  color: #666;
+}
+
+.confirm-detail-fields {
+  width: 100%;
+  font-size: 13px;
+  margin-bottom: 12px;
+}
+.confirm-detail-fields td {
+  padding: 4px 0;
+}
+.confirm-detail-fields td:first-child {
+  color: #666;
+  width: 70px;
+}

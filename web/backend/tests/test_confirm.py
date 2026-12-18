@@ -1,0 +1,146 @@
+"""컨펌(검토요청) 시스템 — 등록/재제출/검토 흐름과 권한, 11~16시 즉시발송
+게이트를 검증한다. 실제 메일 발송은 RESEND_API_KEY 미설정이라 항상
+no-op(로그만 남김)이라 MailError 걱정 없이 그대로 호출된다."""
+from datetime import datetime, timedelta, timezone
+
+from app.confirm.scheduler import is_within_immediate_notify_window
+
+
+def _login(client, email, password="hunter2"):
+    res = client.post("/auth/login", json={"email": email, "password": password})
+    assert res.status_code == 200, res.text
+
+
+def test_create_requires_login(client):
+    res = client.post("/confirm-requests", json={"task_name": "배너", "task_url": "https://x"})
+    assert res.status_code == 401
+
+
+def test_create_requires_url_or_path(client, make_user):
+    make_user(email="kim@team.com")
+    _login(client, "kim@team.com")
+    res = client.post("/confirm-requests", json={"task_name": "배너"})
+    assert res.status_code == 400
+
+
+def test_create_defaults_job_type_from_user_and_is_private_to_requester(client, make_user):
+    kim = make_user(email="kim@team.com", default_job_type="designer")
+    make_user(email="lee@team.com", default_job_type="planner")
+    _login(client, "kim@team.com")
+    res = client.post("/confirm-requests", json={"task_name": "아이콘 교체", "task_url": "https://x"})
+    assert res.status_code == 201, res.text
+    body = res.json()
+    assert body["job_type"] == "designer"
+    assert body["status"] == "pending"
+    assert body["requester_id"] == kim.id
+
+    # 본인은 목록에서 보이고
+    mine = client.get("/confirm-requests/mine").json()
+    assert len(mine) == 1
+
+    # 다른 멤버는 볼 수 없다(본인 것만)
+    client.post("/auth/logout")
+    _login(client, "lee@team.com")
+    assert client.get("/confirm-requests/mine").json() == []
+    assert client.get("/confirm-requests").status_code == 403  # member는 전체 목록 접근 불가
+
+
+def test_reviewer_sees_all_requests(client, make_user):
+    make_user(email="kim@team.com")
+    make_user(email="leader@team.com", role="reviewer")
+    _login(client, "kim@team.com")
+    client.post("/confirm-requests", json={"task_name": "배너", "task_url": "https://x"})
+    client.post("/auth/logout")
+
+    _login(client, "leader@team.com")
+    all_requests = client.get("/confirm-requests").json()
+    assert len(all_requests) == 1
+    assert all_requests[0]["requester_name"] == "테스트유저"
+
+
+def test_approve_notifies_requester_and_closes_request(client, make_user):
+    make_user(email="kim@team.com")
+    make_user(email="leader@team.com", role="reviewer")
+    _login(client, "kim@team.com")
+    created = client.post("/confirm-requests", json={"task_name": "배너", "task_url": "https://x"}).json()
+    client.post("/auth/logout")
+
+    _login(client, "leader@team.com")
+    res = client.post(f"/confirm-requests/{created['id']}/review", json={"action": "approved"})
+    assert res.status_code == 200, res.text
+    assert res.json()["status"] == "approved"
+
+    # 이미 처리된 건은 재검토 불가
+    res2 = client.post(f"/confirm-requests/{created['id']}/review", json={"action": "approved"})
+    assert res2.status_code == 409
+
+
+def test_needs_fix_requires_comment(client, make_user):
+    make_user(email="kim@team.com")
+    make_user(email="leader@team.com", role="reviewer")
+    _login(client, "kim@team.com")
+    created = client.post("/confirm-requests", json={"task_name": "배너", "task_url": "https://x"}).json()
+    client.post("/auth/logout")
+
+    _login(client, "leader@team.com")
+    res = client.post(f"/confirm-requests/{created['id']}/review", json={"action": "needs_fix"})
+    assert res.status_code == 400
+
+    res2 = client.post(
+        f"/confirm-requests/{created['id']}/review", json={"action": "needs_fix", "comment": "색을 바꿔주세요"},
+    )
+    assert res2.status_code == 200
+    assert res2.json()["status"] == "needs_fix"
+
+
+def test_member_cannot_review(client, make_user):
+    make_user(email="kim@team.com")
+    make_user(email="lee@team.com")
+    _login(client, "kim@team.com")
+    created = client.post("/confirm-requests", json={"task_name": "배너", "task_url": "https://x"}).json()
+    client.post("/auth/logout")
+
+    _login(client, "lee@team.com")
+    res = client.post(f"/confirm-requests/{created['id']}/review", json={"action": "approved"})
+    assert res.status_code == 403
+
+
+def test_resubmit_reuses_same_request_and_requires_ownership(client, make_user):
+    make_user(email="kim@team.com")
+    make_user(email="lee@team.com")
+    make_user(email="leader@team.com", role="reviewer")
+    _login(client, "kim@team.com")
+    created = client.post("/confirm-requests", json={"task_name": "배너", "task_url": "https://x"}).json()
+    client.post("/auth/logout")
+
+    _login(client, "leader@team.com")
+    client.post(f"/confirm-requests/{created['id']}/review", json={"action": "needs_fix", "comment": "다시"})
+    client.post("/auth/logout")
+
+    # 다른 사람은 재제출 불가
+    _login(client, "lee@team.com")
+    res = client.post(f"/confirm-requests/{created['id']}/resubmit", json={"task_name": "배너2", "task_url": "https://y"})
+    assert res.status_code == 403
+    client.post("/auth/logout")
+
+    # 본인은 재제출 가능 — 같은 id, 이력(reviews)에 이전 코멘트가 남는다
+    _login(client, "kim@team.com")
+    res2 = client.post(f"/confirm-requests/{created['id']}/resubmit", json={"task_name": "배너2", "task_url": "https://y"})
+    assert res2.status_code == 200, res2.text
+    body = res2.json()
+    assert body["id"] == created["id"]
+    assert body["status"] == "pending"
+    assert body["task_name"] == "배너2"
+    assert len(body["reviews"]) == 1
+
+    # pending 상태인 건은 다시 재제출할 수 없다(needs_fix 상태만 허용)
+    res3 = client.post(f"/confirm-requests/{created['id']}/resubmit", json={"task_name": "배너3", "task_url": "https://z"})
+    assert res3.status_code == 409
+
+
+def test_immediate_notify_window_is_11_to_16_kst():
+    kst = timezone(timedelta(hours=9))
+    assert is_within_immediate_notify_window(datetime(2026, 1, 1, 11, 0, tzinfo=kst)) is True
+    assert is_within_immediate_notify_window(datetime(2026, 1, 1, 15, 59, tzinfo=kst)) is True
+    assert is_within_immediate_notify_window(datetime(2026, 1, 1, 16, 0, tzinfo=kst)) is False
+    assert is_within_immediate_notify_window(datetime(2026, 1, 1, 10, 59, tzinfo=kst)) is False

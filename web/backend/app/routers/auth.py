@@ -47,7 +47,10 @@ def register(body: RegisterRequest, request: Request, db: Session = Depends(get_
         # 있다"를 바로 알려주는 쪽이 사용자에게 훨씬 도움이 된다).
         raise HTTPException(status.HTTP_409_CONFLICT, "이미 가입된 이메일입니다. 로그인해 주세요.")
 
-    user = User(email=email, password_hash=hash_password(body.password), name=body.name, is_verified=False)
+    user = User(
+        email=email, password_hash=hash_password(body.password), name=body.name, is_verified=False,
+        default_job_type=body.default_job_type,
+    )
     db.add(user)
     db.commit()
     db.refresh(user)

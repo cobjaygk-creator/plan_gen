@@ -15,6 +15,8 @@ class RegisterRequest(BaseModel):
     email: EmailStr
     password: str = Field(min_length=8, description="최소 8자")
     name: str = Field(min_length=1, max_length=100)
+    # 컨펌 요청 등록 폼의 기본 구분값 — 가입 후에도 매 요청마다 바꿀 수 있다.
+    default_job_type: str = Field(default="planner", pattern="^(planner|designer)$")
 
 
 class ResendVerificationRequest(BaseModel):
@@ -31,6 +33,8 @@ class UserOut(BaseModel):
     id: int
     email: str
     name: str
+    role: str
+    default_job_type: str
     created_at: datetime
 
 

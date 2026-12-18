@@ -28,6 +28,14 @@ def require_admin(user: User = Depends(get_current_user)) -> User:
     return user
 
 
+def require_reviewer(user: User = Depends(get_current_user)) -> User:
+    """컨펌 시스템에서 전체 요청 조회 + 승인/수정요청 액션은 팀장과
+    마스터 담당자(User.role == "reviewer")만 할 수 있다."""
+    if user.role != "reviewer":
+        raise HTTPException(status.HTTP_403_FORBIDDEN, "검토 권한이 없습니다.")
+    return user
+
+
 def get_current_user_optional(request: Request, db: Session = Depends(get_db)) -> User | None:
     """업계동향/타사 이벤트/타사 사이트처럼 로그인 없이도 열람 가능한
     엔드포인트용 — 세션이 없거나 만료됐어도 401을 던지지 않고 None을

@@ -59,6 +59,13 @@ function DatabaseIcon() {
     </svg>
   );
 }
+function CheckIcon() {
+  return (
+    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+      <path d="m5 12 5 5 9-9" />
+    </svg>
+  );
+}
 function ChevronDown() {
   return (
     <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5">
@@ -137,6 +144,14 @@ export function AppShell() {
             </span>
             퀵 프로토타입
           </NavLink>
+          {user && (
+            <NavLink to="/confirm" className={navClass}>
+              <span className="ic">
+                <CheckIcon />
+              </span>
+              {user.role === "reviewer" ? "컨펌 검토" : "컨펌 요청"}
+            </NavLink>
+          )}
           {isAdmin && (
             <>
               <NavLink to="/generate" className={navClass}>

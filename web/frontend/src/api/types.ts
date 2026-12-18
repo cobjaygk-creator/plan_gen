@@ -2,7 +2,33 @@ export interface User {
   id: number;
   email: string;
   name: string;
+  role: "member" | "reviewer";
+  default_job_type: "planner" | "designer";
   created_at: string;
+}
+
+export type ConfirmJobType = "planner" | "designer";
+export type ConfirmStatus = "pending" | "approved" | "needs_fix";
+
+export interface ConfirmReview {
+  action: "approved" | "needs_fix";
+  comment: string | null;
+  created_at: string;
+}
+
+export interface ConfirmRequest {
+  id: number;
+  task_name: string;
+  task_url: string | null;
+  file_path: string | null;
+  memo: string | null;
+  job_type: ConfirmJobType;
+  status: ConfirmStatus;
+  requester_id: number;
+  requester_name: string;
+  created_at: string;
+  updated_at: string;
+  reviews: ConfirmReview[];
 }
 
 export type GenerationStatus = "pending" | "running" | "done" | "error" | "needs_review";

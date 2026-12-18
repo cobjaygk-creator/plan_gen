@@ -1,4 +1,4 @@
-import type { User, Generation, AccessLog, SiteVisit, WireframeGeneration } from "./types";
+import type { ConfirmJobType, ConfirmRequest, User, Generation, AccessLog, SiteVisit, WireframeGeneration } from "./types";
 import type { EditSaveResult, Patch, WireframeAnalysis, WireframeJob, WireframeRecord } from "../features/wireframe/types";
 import type { CollectionHistory } from "../features/collection-history/types";
 
@@ -39,9 +39,9 @@ export const api = {
     request<User>("/auth/login", { method: "POST", body: JSON.stringify({ email, password }) }),
   logout: () => request<{ ok: boolean }>("/auth/logout", { method: "POST" }),
   me: () => request<User>("/auth/me"),
-  register: (email: string, password: string, name: string) =>
+  register: (email: string, password: string, name: string, defaultJobType: ConfirmJobType) =>
     request<{ message: string }>("/auth/register", {
-      method: "POST", body: JSON.stringify({ email, password, name }),
+      method: "POST", body: JSON.stringify({ email, password, name, default_job_type: defaultJobType }),
     }),
   resendVerification: (email: string) =>
     request<{ message: string }>("/auth/resend-verification", { method: "POST", body: JSON.stringify({ email }) }),
@@ -80,4 +80,17 @@ export const api = {
   getWireframeJob: (jobId: string) => request<WireframeJob>(`/wireframe/jobs/${jobId}`),
   downloadUrl: (id: number) => `/generations/${id}/download`,
   streamUrl: (id: number) => `/generations/${id}/stream`,
+
+  createConfirmRequest: (body: {
+    task_name: string; task_url?: string; file_path?: string; memo?: string; job_type?: ConfirmJobType;
+  }) => request<ConfirmRequest>("/confirm-requests", { method: "POST", body: JSON.stringify(body) }),
+  listMyConfirmRequests: () => request<ConfirmRequest[]>("/confirm-requests/mine"),
+  listAllConfirmRequests: () => request<ConfirmRequest[]>("/confirm-requests"),
+  reviewConfirmRequest: (id: number, action: "approved" | "needs_fix", comment?: string) =>
+    request<ConfirmRequest>(`/confirm-requests/${id}/review`, {
+      method: "POST", body: JSON.stringify({ action, comment }),
+    }),
+  resubmitConfirmRequest: (id: number, body: {
+    task_name: string; task_url?: string; file_path?: string; memo?: string; job_type?: ConfirmJobType;
+  }) => request<ConfirmRequest>(`/confirm-requests/${id}/resubmit`, { method: "POST", body: JSON.stringify(body) }),
 };

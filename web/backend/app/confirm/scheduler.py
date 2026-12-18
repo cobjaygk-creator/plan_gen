@@ -1,0 +1,90 @@
+"""컨펌 요청 알림 타이밍.
+
+* 11:00~16:00(KST) 등록/재제출: routes.py가 그 자리에서 즉시 발송한다.
+* 그 외 시간: 아무 것도 보내지 않고 쌓아두다가, 매일 11:00(KST)에 이
+  스레드가 아직 안 보낸(notified_at IS NULL) pending 건을 모아 종합
+  메일 1통으로 보낸다.
+
+팀장 쪽(이 모듈) 알림만 시간 게이트가 있다 — 담당자에게 가는 검토완료
+메일(mail.send_review_result_mail)은 시간 제약 없이 항상 즉시 발송되며
+이 스케줄러와 무관하다."""
+import logging
+import sys
+import threading
+from datetime import datetime, timedelta, timezone
+
+from sqlalchemy import select
+
+from ..database import SessionLocal
+from ..models import User
+from .mail import MailError, send_digest_mail
+from .models import ConfirmRequest, ConfirmStatus
+
+logger = logging.getLogger(__name__)
+
+KST = timezone(timedelta(hours=9), name="KST")
+NOTIFY_HOUR_START_KST = 11
+NOTIFY_HOUR_END_KST = 16
+DIGEST_HOUR_KST = 11
+
+
+def now_kst() -> datetime:
+    return datetime.now(KST)
+
+
+def is_within_immediate_notify_window(at: datetime) -> bool:
+    return NOTIFY_HOUR_START_KST <= at.hour < NOTIFY_HOUR_END_KST
+
+
+def _seconds_until_next_digest(now: datetime) -> float:
+    target = now.replace(hour=DIGEST_HOUR_KST, minute=0, second=0, microsecond=0)
+    if target <= now:
+        target += timedelta(days=1)
+    return (target - now).total_seconds()
+
+
+def _run_digest_once() -> None:
+    db = SessionLocal()
+    try:
+        pending = db.scalars(
+            select(ConfirmRequest)
+            .where(ConfirmRequest.status == ConfirmStatus.PENDING.value)
+            .where(ConfirmRequest.notified_at.is_(None))
+        ).all()
+        if not pending:
+            logger.info("confirm: 11:00 KST 종합 발송 대상 없음")
+            return
+        requesters = {u.id: u for u in db.query(User).all()}
+        reviewers = [u for u in requesters.values() if u.role == "reviewer"]
+        items = [(r, requesters[r.requester_id].name) for r in pending]
+        for reviewer in reviewers:
+            try:
+                send_digest_mail(reviewer.email, items)
+            except MailError:
+                continue
+        sent_at = now_kst()
+        for r in pending:
+            r.notified_at = sent_at
+        db.commit()
+        logger.info("confirm: 11:00 KST 종합 발송 완료 (%d건, 수신자 %d명)", len(pending), len(reviewers))
+    except Exception:
+        logger.exception("confirm: 11:00 KST 종합 발송 실패")
+    finally:
+        db.close()
+
+
+def _loop() -> None:
+    while True:
+        wait_seconds = _seconds_until_next_digest(now_kst())
+        threading.Event().wait(wait_seconds)
+        _run_digest_once()
+
+
+def start_confirm_digest_scheduler() -> None:
+    """앱 시작 시 한 번 호출. pytest 안에서는 띄우지 않는다(다른 자동
+    스케줄러들과 같은 이유 — scheduler.py의 start_daily_refresh_scheduler
+    참고)."""
+    if "pytest" in sys.modules:
+        return
+    threading.Thread(target=_loop, name="confirm-daily-digest", daemon=True).start()
+    logger.info("confirm: daily 11:00 KST digest scheduler started")

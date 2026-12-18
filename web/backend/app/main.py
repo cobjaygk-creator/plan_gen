@@ -19,6 +19,8 @@ from .preregistration.routes import router as preregistration_router
 from .game_sites.routes import router as game_sites_router
 from .sentiment_checker.routes import router as sentiment_checker_router
 from .wireframe.routes import router as wireframe_router
+from .confirm.routes import router as confirm_router
+from .confirm.scheduler import start_confirm_digest_scheduler
 from .routers import auth, generations
 
 Base.metadata.create_all(bind=engine)
@@ -36,12 +38,22 @@ if "users" in inspect(engine).get_table_names():
         # 순간 기존 계정 전부가 로그인이 막혀버린다.
         with engine.begin() as connection:
             connection.execute(text("ALTER TABLE users ADD COLUMN is_verified BOOLEAN DEFAULT 1"))
+if "users" in inspect(engine).get_table_names():
+    columns = {column["name"] for column in inspect(engine).get_columns("users")}
+    if "role" not in columns:
+        with engine.begin() as connection:
+            connection.execute(text("ALTER TABLE users ADD COLUMN role VARCHAR(20) DEFAULT 'member'"))
+    if "default_job_type" not in columns:
+        with engine.begin() as connection:
+            connection.execute(text("ALTER TABLE users ADD COLUMN default_job_type VARCHAR(20) DEFAULT 'planner'"))
 
 
 @asynccontextmanager
 async def _lifespan(_: FastAPI):
     # 업계동향: 매일 오전 7시(KST) 자동 갱신, 그 전까지는 이전 스냅샷 유지.
     start_daily_refresh_scheduler()
+    # 컨펌 요청: 매일 11시(KST) 종합 발송(11~16시 등록 건은 그 자리에서 즉시 발송).
+    start_confirm_digest_scheduler()
     yield
 
 
@@ -64,6 +76,7 @@ app.include_router(preregistration_router)
 app.include_router(game_sites_router)
 app.include_router(sentiment_checker_router)
 app.include_router(wireframe_router)
+app.include_router(confirm_router)
 
 
 @app.get("/health")
