@@ -1,6 +1,7 @@
-"""Admin-only account creation. There is no public signup endpoint (see the
-login screen's "관리자에게 초대를 요청하세요" copy) — an admin runs this
-script directly on the server instead.
+"""Admin-only account creation — 자율 가입(routers/auth.py의 /auth/register)이
+생긴 뒤에도, 메일 인증 절차 없이 바로 쓸 수 있는 계정이 필요할 때(최초
+관리자 등) 쓰는 스크립트. is_verified=True로 만들어 메일 인증 단계를
+건너뛴다 — 안 그러면 로그인 자체가 막힌다(routers/auth.py의 login 참고).
 
 Usage:
     .venv\\Scripts\\python.exe web/backend/create_user.py <email> <password> <name>
@@ -16,13 +17,14 @@ from app.security import hash_password
 
 
 def create_user(email: str, password: str, name: str) -> None:
+    email = email.strip().lower()  # login()의 소문자 비교와 맞춘다 — "Admin"으로 만들고 "admin"으로 못 들어오는 일이 없게
     Base.metadata.create_all(bind=engine)
     db = SessionLocal()
     try:
         if db.query(User).filter(User.email == email).first():
             print(f"이미 존재하는 계정입니다: {email}")
             sys.exit(1)
-        user = User(email=email, password_hash=hash_password(password), name=name)
+        user = User(email=email, password_hash=hash_password(password), name=name, is_verified=True)
         db.add(user)
         db.commit()
         print(f"계정 생성 완료: {email} ({name})")

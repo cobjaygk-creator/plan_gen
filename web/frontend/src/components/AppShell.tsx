@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { NavLink, Outlet } from "react-router-dom";
 import { useAuth } from "../auth/AuthContext";
-import { ADMIN_EMAIL } from "../auth/adminEmail";
+import { ADMIN_EMAILS } from "../auth/adminEmail";
 import "./AppShell.css";
 
 function PlusIcon() {
@@ -74,7 +74,7 @@ function navClass({ isActive }: { isActive: boolean }) {
 export function AppShell() {
   const { user, logout } = useAuth();
   const [menuOpen, setMenuOpen] = useState(false);
-  const isAdmin = user?.email === ADMIN_EMAIL;
+  const isAdmin = !!user && ADMIN_EMAILS.has(user.email);
 
   return (
     <div className="app-shell">

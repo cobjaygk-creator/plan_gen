@@ -44,7 +44,7 @@ def _reset_state():
 
 @pytest.fixture()
 def admin(client, make_user, monkeypatch):
-    monkeypatch.setattr(deps_module, "ADMIN_EMAIL", "admin@team.com")
+    monkeypatch.setattr(deps_module, "ADMIN_EMAILS", {"admin@team.com"})
     make_user(email="admin@team.com", password="correcthorse", name="관리자")
     client.post("/auth/login", json={"email": "admin@team.com", "password": "correcthorse"})
 
@@ -71,7 +71,7 @@ def test_wireframe_requires_login(client):
 
 
 def test_wireframe_rejects_non_admin(client, make_user, monkeypatch):
-    monkeypatch.setattr(deps_module, "ADMIN_EMAIL", "admin@team.com")
+    monkeypatch.setattr(deps_module, "ADMIN_EMAILS", {"admin@team.com"})
     make_user(email="other@team.com", password="hunter2", name="다른사람")
     client.post("/auth/login", json={"email": "other@team.com", "password": "hunter2"})
     assert _upload(client, "/wireframe/analyze").status_code == 403

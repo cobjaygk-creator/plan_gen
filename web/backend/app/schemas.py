@@ -4,7 +4,10 @@ from pydantic import BaseModel, ConfigDict, EmailStr, Field
 
 
 class LoginRequest(BaseModel):
-    email: EmailStr
+    # 일반 가입자는 실제 이메일이지만, 관리자 계정은 메일 인증 절차 없이
+    # create_user.py로 "admin"처럼 순수 아이디로 만들 수 있다 — 그래서
+    # 가입(RegisterRequest)과 달리 여기는 이메일 형식을 강제하지 않는다.
+    email: str = Field(min_length=1)
     password: str = Field(min_length=1)
 
 

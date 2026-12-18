@@ -91,14 +91,14 @@ def test_endpoint_requires_login(client, sample_file):
 
 
 def test_endpoint_rejects_non_admin(client, make_user, sample_file, monkeypatch):
-    monkeypatch.setattr(deps_module, "ADMIN_EMAIL", "admin@team.com")
+    monkeypatch.setattr(deps_module, "ADMIN_EMAILS", {"admin@team.com"})
     make_user(email="other@team.com", password="hunter2", name="다른사람")
     client.post("/auth/login", json={"email": "other@team.com", "password": "hunter2"})
     assert client.get("/event-bench/collection-history").status_code == 403
 
 
 def test_endpoint_returns_history_for_admin(client, make_user, sample_file, monkeypatch):
-    monkeypatch.setattr(deps_module, "ADMIN_EMAIL", "admin@team.com")
+    monkeypatch.setattr(deps_module, "ADMIN_EMAILS", {"admin@team.com"})
     make_user(email="admin@team.com", password="correcthorse", name="관리자")
     client.post("/auth/login", json={"email": "admin@team.com", "password": "correcthorse"})
     body = client.get("/event-bench/collection-history").json()
@@ -108,7 +108,7 @@ def test_endpoint_returns_history_for_admin(client, make_user, sample_file, monk
 
 def test_endpoint_404_when_no_data_yet(client, make_user, tmp_path, monkeypatch):
     monkeypatch.setattr(event_routes, "_SAMPLE_PATH", tmp_path / "missing.json")
-    monkeypatch.setattr(deps_module, "ADMIN_EMAIL", "admin@team.com")
+    monkeypatch.setattr(deps_module, "ADMIN_EMAILS", {"admin@team.com"})
     make_user(email="admin@team.com", password="correcthorse", name="관리자")
     client.post("/auth/login", json={"email": "admin@team.com", "password": "correcthorse"})
     assert client.get("/event-bench/collection-history").status_code == 404

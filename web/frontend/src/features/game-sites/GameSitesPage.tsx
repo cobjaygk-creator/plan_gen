@@ -1,6 +1,6 @@
 ﻿import { useEffect, useMemo, useState } from "react";
 import { useOptionalAuth } from "../../auth/AuthContext";
-import { ADMIN_EMAIL } from "../../auth/adminEmail";
+import { ADMIN_EMAILS } from "../../auth/adminEmail";
 import "./game-sites.css";
 
 type SiteType = "OFFICIAL" | "PREREGISTRATION" | "TEASER" | "MICROSITE";
@@ -66,7 +66,8 @@ export function GameSitesPage() {
   const [refreshing, setRefreshing] = useState(false);
   const [refreshResult, setRefreshResult] = useState<RefreshResult | null>(null);
   const [refreshError, setRefreshError] = useState<string | null>(null);
-  const isAdmin = useOptionalAuth()?.user?.email === ADMIN_EMAIL;
+  const email = useOptionalAuth()?.user?.email;
+  const isAdmin = !!email && ADMIN_EMAILS.has(email);
 
   function loadSites() {
     return fetch("/game-sites/data", { credentials: "include" })

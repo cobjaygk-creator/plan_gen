@@ -109,7 +109,8 @@ def resend_verification(body: ResendVerificationRequest, request: Request, db: S
 
 @router.post("/login", response_model=UserOut)
 def login(body: LoginRequest, request: Request, db: Session = Depends(get_db)):
-    user = db.query(User).filter(User.email == body.email).first()
+    identifier = body.email.strip().lower()  # 이메일이든 admin 같은 순수 아이디든 소문자로 맞춰 비교
+    user = db.query(User).filter(User.email == identifier).first()
     if user is None or not verify_password(body.password, user.password_hash):
         # same message for "no such account" and "wrong password" — don't
         # leak which one it was

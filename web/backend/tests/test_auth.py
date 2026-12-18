@@ -195,7 +195,7 @@ def test_access_logs_require_admin_login(client, make_user):
 
 def test_login_records_access_log_visible_only_to_admin(client, make_user, monkeypatch):
     import app.deps as deps_module
-    monkeypatch.setattr(deps_module, "ADMIN_EMAIL", "admin@team.com")
+    monkeypatch.setattr(deps_module, "ADMIN_EMAILS", {"admin@team.com"})
 
     make_user(email="admin@team.com", password="correcthorse", name="관리자")
     make_user(email="kim@team.com", password="correcthorse", name="김기획")
@@ -229,7 +229,7 @@ def test_site_visits_are_visible_to_admin(client, make_user, db_factory, monkeyp
     from datetime import datetime, timedelta, timezone
     import app.deps as deps_module
     from app.models import SiteVisit
-    monkeypatch.setattr(deps_module, "ADMIN_EMAIL", "admin@team.com")
+    monkeypatch.setattr(deps_module, "ADMIN_EMAILS", {"admin@team.com"})
     make_user(email="admin@team.com", password="correcthorse", name="관리자")
 
     now = datetime.now(timezone.utc)

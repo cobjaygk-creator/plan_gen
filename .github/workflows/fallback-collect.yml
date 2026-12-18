@@ -5,13 +5,18 @@ name: Fallback event collection (blocked-IP sources)
 # 서버가 직접 수집할 수 없다(같은 코드가
 # GitHub Actions·집/사무실 IP에서는 정상 동작하는 것 확인). 이 워크플로가
 # GitHub Actions의 망으로 대신 수집해서 커밋해두면, 운영 서버가 이 파일을
-# raw.githubusercontent.com에서 매시간 직접 읽어간다 — GitHub Pages/정적
+# raw.githubusercontent.com에서 직접 읽어간다 — GitHub Pages/정적
 # 사이트와는 무관하고, git/rsync를 거치지 않는 순수 HTTP 읽기라 예전에
 # data/ci를 배포가 덮어쓰던 것과 같은 충돌이 생기지 않는다.
+#
+# 2026-12-18부터 매시간에서 하루 3번(07/12/16시 KST = 22/3/7시 UTC)으로
+# 줄였다 — 기계적으로 보이는 매시간 접속 패턴이 테일즈런너 등에서 차단
+# 위험을 키운다는 판단. 운영 서버(scheduler.py의 BENCH_REFRESH_HOURS_KST)와
+# 같은 시각으로 맞춘다.
 
 on:
   schedule:
-    - cron: "20 * * * *"
+    - cron: "20 22,3,7 * * *"
   workflow_dispatch:
 
 permissions:

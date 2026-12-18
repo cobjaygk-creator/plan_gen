@@ -27,7 +27,6 @@ from app.event_bench.nexon_sample import (
     collect_cyphers_events,
     collect_dnf_events,
     collect_gersang_events,
-    collect_ragnarok_events,
     collect_talesrunner_events,
     collect_talesweaver_events,
     collect_thefinals_events,
@@ -45,9 +44,6 @@ COLLECTORS = {
     "프라시아전기": collect_wp_events,
     "사이퍼즈": collect_cyphers_events,
     "던전앤파이터": collect_dnf_events,
-    # 라그나로크(ro.gnjoy.com)도 운영 서버 IP에서 403으로 막히는 걸 직접 확인해
-    # 같은 우회 목록에 추가한다(2026-12-17).
-    "라그나로크": collect_ragnarok_events,
 }
 
 

@@ -68,7 +68,7 @@ def _isolate(db_factory, tmp_path, monkeypatch):
 
 @pytest.fixture()
 def admin(client, make_user, monkeypatch):
-    monkeypatch.setattr(deps_module, "ADMIN_EMAIL", "admin@team.com")
+    monkeypatch.setattr(deps_module, "ADMIN_EMAILS", {"admin@team.com"})
     make_user(email="admin@team.com", password="correcthorse", name="관리자")
     client.post("/auth/login", json={"email": "admin@team.com", "password": "correcthorse"})
 

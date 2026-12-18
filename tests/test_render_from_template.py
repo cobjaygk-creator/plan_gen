@@ -173,6 +173,15 @@ def test_render_from_template_removes_unused_slots(tmp_path):
     assert "유일섹션" in all_text
     assert "유의사항" in all_text
 
+    # _remove_slide must also drop the orphaned relationship, not just the
+    # <p:sldId> — otherwise the removed slide's part stays in the saved
+    # package and collides with a still-live slide's save-time renumbered
+    # name (real bug: two different parts both written as slide7.xml).
+    import zipfile
+    with zipfile.ZipFile(out_path) as zf:
+        names = [n for n in zf.namelist() if n.startswith("ppt/slides/slide") and n.endswith(".xml")]
+    assert len(names) == len(set(names)), f"duplicate slide part names in saved package: {names}"
+
 
 def test_render_from_template_no_markers_remain(tmp_path):
     fixed = parse_fixed_fields(REQUEST_512)

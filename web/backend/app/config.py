@@ -49,4 +49,24 @@ SIGNUP_EMAIL_DOMAIN = os.environ.get("SIGNUP_EMAIL_DOMAIN", "actoz.com")
 # 생성/생성 이력/민심 체크기 메뉴를 보여줄지"를 판단하는 데만 쓰인다
 # (web/frontend/src/auth/adminEmail.ts에 같은 값을 따로 둔다 — 백엔드
 # 설정을 프런트가 직접 import할 수 없어서 부득이하게 두 곳에 둔다).
-ADMIN_EMAIL = os.environ.get("ADMIN_EMAIL", "stkim@actoz.com")
+# 쉼표로 여러 관리자를 등록할 수 있다(예: "stkim@actoz.com,admin") — admin처럼
+# 이메일 형식이 아닌 순수 아이디도 그대로 들어간다(로그인 자체가 이미
+# 이메일 형식을 강제하지 않는다, routers/auth.py의 LoginRequest 참고).
+ADMIN_EMAILS = {e.strip() for e in os.environ.get("ADMIN_EMAILS", "stkim@actoz.com,admin").split(",") if e.strip()}
+
+# 자동 수집/분류 스케줄러(업계동향 매일 07시, 타사 이벤트·사이트 하루 3번)를
+# 실제 운영 서버에서만 켠다 — 그동안 이 구분이 아예 없어서, 개발용으로
+# 로컬에서 서버를 띄우기만 해도 운영과 똑같이 실제 사이트를 긁고 LLM을
+# 호출하고 있었다(의도한 적 없는 비용·트래픽). 로컬은 기본값(미설정)이면
+# 항상 꺼져 있고, 운영 서버의 .env에 APP_ENV=production을 명시적으로 넣어야
+# 켜진다 — "로컬은 절대 수집 안 함"을 설정을 깜빡해도 지켜지는 쪽(안전한
+# 기본값)으로, "운영은 계속 돈다"를 한 줄 추가로 지켜지는 쪽(명시적 설정)
+# 으로 나눠 가져간 것이다.
+APP_ENV = os.environ.get("APP_ENV", "local")
+
+
+def is_auto_refresh_enabled(app_env: str) -> bool:
+    return app_env == "production"
+
+
+AUTO_REFRESH_ENABLED = is_auto_refresh_enabled(APP_ENV)

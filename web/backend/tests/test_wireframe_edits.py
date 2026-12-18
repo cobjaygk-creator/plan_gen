@@ -135,7 +135,7 @@ def test_zip_has_one_file_per_page_plus_an_index_with_safe_names():
 # ---------- API ----------
 @pytest.fixture()
 def admin(client, make_user, monkeypatch):
-    monkeypatch.setattr(deps_module, "ADMIN_EMAIL", "admin@team.com")
+    monkeypatch.setattr(deps_module, "ADMIN_EMAILS", {"admin@team.com"})
     user = make_user(email="admin@team.com", password="correcthorse", name="관리자")
     client.post("/auth/login", json={"email": "admin@team.com", "password": "correcthorse"})
     return user

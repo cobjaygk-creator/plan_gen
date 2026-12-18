@@ -7,7 +7,7 @@ import {
 } from "../api/client";
 import { formatDateLabel, formatKoreanDateTime, todayKstDateString } from "../utils/format";
 import { useAuth } from "../../../auth/AuthContext";
-import { ADMIN_EMAIL } from "../../../auth/adminEmail";
+import { ADMIN_EMAILS } from "../../../auth/adminEmail";
 import { DateNavigator } from "./DateNavigator";
 import { IndustrySubmenu, type IndustryScreen } from "./IndustrySubmenu";
 import { IndustryPanelCard } from "./IndustryPanelCard";
@@ -97,7 +97,7 @@ export function IndustryBriefView() {
   const [dateLoading, setDateLoading] = useState(false);
   const [refreshing, setRefreshing] = useState(false);
   const { user } = useAuth();
-  const isAdmin = user?.email === ADMIN_EMAIL;
+  const isAdmin = !!user && ADMIN_EMAILS.has(user.email);
 
   const isToday = selectedDate === todayKstDateString();
 
