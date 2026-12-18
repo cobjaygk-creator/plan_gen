@@ -111,3 +111,83 @@
   color: #666;
   width: 70px;
 }
+
+.confirm-dashboard {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.confirm-stat-row {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 12px;
+}
+
+.confirm-stat {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  background: #fff;
+  border: 1px solid #e5e5e5;
+  border-radius: 12px;
+  padding: 16px 8px;
+}
+
+.confirm-stat-value {
+  font-size: 22px;
+  font-weight: 600;
+  color: #222;
+}
+
+.confirm-stat.pending .confirm-stat-value { color: #633806; }
+.confirm-stat.approved .confirm-stat-value { color: #27500a; }
+.confirm-stat.needs_fix .confirm-stat-value { color: #791f1f; }
+
+.confirm-stat-label {
+  font-size: 12px;
+  color: #999;
+}
+
+.confirm-tabs {
+  display: flex;
+  gap: 4px;
+  border-bottom: 1px solid #e5e5e5;
+}
+
+.confirm-tab {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  background: none;
+  border: none;
+  border-bottom: 2px solid transparent;
+  padding: 10px 14px;
+  font-size: 14px;
+  color: #666;
+  cursor: pointer;
+}
+
+.confirm-tab:hover {
+  color: #222;
+}
+
+.confirm-tab.active {
+  color: #222;
+  font-weight: 600;
+  border-bottom-color: #222;
+}
+
+.confirm-tab-count {
+  font-size: 12px;
+  color: #999;
+  background: #f1f1f1;
+  border-radius: 10px;
+  padding: 1px 7px;
+}
+
+.confirm-tab.active .confirm-tab-count {
+  background: #e4e4e4;
+  color: #444;
+}

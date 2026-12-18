@@ -203,6 +203,69 @@ function RequestRow({
   );
 }
 
+// 탭은 "승인" / "미승인"(대기+수정요청 전부) 두 개로 단순화한다 — 팀장이
+// 당장 봐야 할 건 "끝난 것"과 "아직 손이 가야 하는 것"의 구분이지, 대기와
+// 수정요청을 따로 들여다볼 일은 적다는 판단. 위 현황판 4칸(전체·대기·
+// 컨펌·수정요청)은 세부 숫자를 그대로 보여주려고 남겨둔다.
+type StatusFilter = "approved" | "unapproved";
+
+const FILTER_TABS: { key: StatusFilter; label: string }[] = [
+  { key: "approved", label: "승인" },
+  { key: "unapproved", label: "미승인" },
+];
+
+function StatusDashboard({ requests, filter, onFilterChange }: {
+  requests: ConfirmRequest[];
+  filter: StatusFilter;
+  onFilterChange: (next: StatusFilter) => void;
+}) {
+  const counts = {
+    all: requests.length,
+    pending: requests.filter((r) => r.status === "pending").length,
+    approved: requests.filter((r) => r.status === "approved").length,
+    needs_fix: requests.filter((r) => r.status === "needs_fix").length,
+  };
+  const tabCounts: Record<StatusFilter, number> = {
+    approved: counts.approved,
+    unapproved: counts.pending + counts.needs_fix,
+  };
+  return (
+    <div className="confirm-dashboard">
+      <div className="confirm-stat-row">
+        <div className="confirm-stat">
+          <span className="confirm-stat-value">{counts.all}</span>
+          <span className="confirm-stat-label">전체 건수</span>
+        </div>
+        <div className="confirm-stat pending">
+          <span className="confirm-stat-value">{counts.pending}</span>
+          <span className="confirm-stat-label">대기</span>
+        </div>
+        <div className="confirm-stat approved">
+          <span className="confirm-stat-value">{counts.approved}</span>
+          <span className="confirm-stat-label">컨펌</span>
+        </div>
+        <div className="confirm-stat needs_fix">
+          <span className="confirm-stat-value">{counts.needs_fix}</span>
+          <span className="confirm-stat-label">수정요청</span>
+        </div>
+      </div>
+      <div className="confirm-tabs">
+        {FILTER_TABS.map((tab) => (
+          <button
+            key={tab.key}
+            type="button"
+            className={`confirm-tab ${filter === tab.key ? "active" : ""}`}
+            onClick={() => onFilterChange(tab.key)}
+          >
+            {tab.label}
+            <span className="confirm-tab-count">{tabCounts[tab.key]}</span>
+          </button>
+        ))}
+      </div>
+    </div>
+  );
+}
+
 export function ConfirmPage() {
   const { user, loading: authLoading } = useAuth();
   const isReviewer = user?.role === "reviewer";
@@ -212,6 +275,7 @@ export function ConfirmPage() {
   const [form, setForm] = useState<FormState | null>(null);
   const [submitting, setSubmitting] = useState(false);
   const [formError, setFormError] = useState<string | null>(null);
+  const [filter, setFilter] = useState<StatusFilter>("unapproved");
 
   async function load() {
     setLoading(true);
@@ -310,22 +374,28 @@ export function ConfirmPage() {
         </>
       )}
 
+      {!loading && <StatusDashboard requests={requests} filter={filter} onFilterChange={setFilter} />}
+
       <div className="confirm-card">
         <h2>{isReviewer ? "전체 컨펌 요청" : "내 요청 현황"}</h2>
         {loading ? (
           <div className="confirm-empty">불러오는 중...</div>
         ) : requests.length === 0 ? (
           <div className="confirm-empty">아직 등록된 요청이 없습니다.</div>
+        ) : requests.filter((r) => (filter === "approved" ? r.status === "approved" : r.status !== "approved")).length === 0 ? (
+          <div className="confirm-empty">해당하는 요청이 없습니다.</div>
         ) : (
-          requests.map((request) => (
-            <RequestRow
-              key={request.id}
-              request={request}
-              canReview={isReviewer}
-              onReviewed={handleReviewed}
-              onResubmit={!isReviewer && request.requester_id === user?.id ? () => startResubmit(request) : null}
-            />
-          ))
+          requests
+            .filter((r) => (filter === "approved" ? r.status === "approved" : r.status !== "approved"))
+            .map((request) => (
+              <RequestRow
+                key={request.id}
+                request={request}
+                canReview={isReviewer}
+                onReviewed={handleReviewed}
+                onResubmit={!isReviewer && request.requester_id === user?.id ? () => startResubmit(request) : null}
+              />
+            ))
         )}
       </div>
     </div>
