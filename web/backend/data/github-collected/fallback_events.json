@@ -215,7 +215,7 @@
       "published_on": "2027-10-01",
       "status": "ongoing",
       "event_format": "full_page",
-      "collected_at": "2026-12-18T09:39:50.416232+00:00"
+      "collected_at": "2026-12-19T01:20:46.538785+00:00"
     },
     {
       "publisher": "NEXON Korea",
@@ -228,10 +228,62 @@
       "published_on": "2027-10-01",
       "status": "ongoing",
       "event_format": "full_page",
-      "collected_at": "2026-12-18T09:39:50.416232+00:00"
+      "collected_at": "2026-12-19T01:20:46.538785+00:00"
     }
   ],
   "던전앤파이터": [
+    {
+      "publisher": "NEOPLE",
+      "game": "던전앤파이터",
+      "title": "제국 전쟁 업데이트 프리뷰",
+      "event_url": "https://df.nexon.com/community/news/event/\\/pg/returntoaradmmxxvii",
+      "hero_image_url": "https://bbscdn.df.nexon.com/data6/commu/202612/bee0aaad-ceef-5ad8-47f8-416086b96910.jpg",
+      "starts_on": "2026-12-18",
+      "ends_on": "2027-01-28",
+      "published_on": "2026-12-18",
+      "status": "ongoing",
+      "event_format": "board",
+      "collected_at": "2026-12-19T01:20:47.100004+00:00"
+    },
+    {
+      "publisher": "NEOPLE",
+      "game": "던전앤파이터",
+      "title": "2026 던파 페스티벌 Special Gift",
+      "event_url": "https://df.nexon.com/community/news/event/\\/pg/dnfcelebrationtwentysix",
+      "hero_image_url": "https://bbscdn.df.nexon.com/data6/commu/202612/0c916a44-0c5a-97c0-ddb0-17841cdeff37.jpg",
+      "starts_on": "2026-12-18",
+      "ends_on": "2027-02-25",
+      "published_on": "2026-12-18",
+      "status": "ongoing",
+      "event_format": "board",
+      "collected_at": "2026-12-19T01:20:47.100004+00:00"
+    },
+    {
+      "publisher": "NEOPLE",
+      "game": "던전앤파이터",
+      "title": "제국 전쟁 사전예약",
+      "event_url": "https://df.nexon.com/community/news/event/\\/pr/reserve26",
+      "hero_image_url": "https://bbscdn.df.nexon.com/data6/commu/202612/06cd44b3-3520-6a53-3072-3d823a0048c6.jpg",
+      "starts_on": "2026-12-18",
+      "ends_on": "2027-01-28",
+      "published_on": "2026-12-18",
+      "status": "ongoing",
+      "event_format": "board",
+      "collected_at": "2026-12-19T01:20:47.100004+00:00"
+    },
+    {
+      "publisher": "NEOPLE",
+      "game": "던전앤파이터",
+      "title": "빛나는 여정의 결실 : 천해천",
+      "event_url": "https://df.nexon.com/community/news/event/\\/pg/radiantjourney",
+      "hero_image_url": "https://bbscdn.df.nexon.com/data6/commu/202612/fa917ed4-79ed-c129-428d-680cc1deef6d.jpg",
+      "starts_on": "2026-12-18",
+      "ends_on": "2027-01-28",
+      "published_on": "2026-12-18",
+      "status": "ongoing",
+      "event_format": "board",
+      "collected_at": "2026-12-19T01:20:47.100004+00:00"
+    },
     {
       "publisher": "NEOPLE",
       "game": "던전앤파이터",
@@ -243,7 +295,7 @@
       "published_on": "2026-12-17",
       "status": "ongoing",
       "event_format": "board",
-      "collected_at": "2026-12-18T09:39:50.700649+00:00"
+      "collected_at": "2026-12-19T01:20:47.100004+00:00"
     },
     {
       "publisher": "NEOPLE",
@@ -256,7 +308,7 @@
       "published_on": "2026-12-10",
       "status": "ongoing",
       "event_format": "board",
-      "collected_at": "2026-12-18T09:39:50.700649+00:00"
+      "collected_at": "2026-12-19T01:20:47.100004+00:00"
     },
     {
       "publisher": "NEOPLE",
@@ -269,7 +321,7 @@
       "published_on": "2026-12-10",
       "status": "ongoing",
       "event_format": "board",
-      "collected_at": "2026-12-18T09:39:50.700649+00:00"
+      "collected_at": "2026-12-19T01:20:47.100004+00:00"
     },
     {
       "publisher": "NEOPLE",
@@ -282,7 +334,7 @@
       "published_on": "2026-11-26",
       "status": "ongoing",
       "event_format": "board",
-      "collected_at": "2026-12-18T09:39:50.700649+00:00"
+      "collected_at": "2026-12-19T01:20:47.100004+00:00"
     },
     {
       "publisher": "NEOPLE",
@@ -295,7 +347,7 @@
       "published_on": "2026-11-26",
       "status": "ongoing",
       "event_format": "board",
-      "collected_at": "2026-12-18T09:39:50.700649+00:00"
+      "collected_at": "2026-12-19T01:20:47.100004+00:00"
     },
     {
       "publisher": "NEOPLE",
@@ -308,20 +360,7 @@
       "published_on": "2026-11-20",
       "status": "ongoing",
       "event_format": "board",
-      "collected_at": "2026-12-18T09:39:50.700649+00:00"
-    },
-    {
-      "publisher": "NEOPLE",
-      "game": "던전앤파이터",
-      "title": "2026 WINTER FESTIVAL",
-      "event_url": "https://df.nexon.com/community/news/event/\\/pg/winterfestival26",
-      "hero_image_url": "https://bbscdn.df.nexon.com/data6/commu/202611/b67e9aa1-8785-774c-3cfe-1b9c1dc24a05.jpg",
-      "starts_on": "2026-11-12",
-      "ends_on": "2026-12-18",
-      "published_on": "2026-11-12",
-      "status": "ongoing",
-      "event_format": "board",
-      "collected_at": "2026-12-18T09:39:50.700649+00:00"
+      "collected_at": "2026-12-19T01:20:47.100004+00:00"
     },
     {
       "publisher": "NEOPLE",
@@ -334,7 +373,7 @@
       "published_on": "2026-11-12",
       "status": "ongoing",
       "event_format": "board",
-      "collected_at": "2026-12-18T09:39:50.700649+00:00"
+      "collected_at": "2026-12-19T01:20:47.100004+00:00"
     },
     {
       "publisher": "NEOPLE",
@@ -347,7 +386,7 @@
       "published_on": "2026-11-12",
       "status": "ongoing",
       "event_format": "board",
-      "collected_at": "2026-12-18T09:39:50.700649+00:00"
+      "collected_at": "2026-12-19T01:20:47.100004+00:00"
     },
     {
       "publisher": "NEOPLE",
@@ -360,7 +399,7 @@
       "published_on": "2026-11-12",
       "status": "ongoing",
       "event_format": "board",
-      "collected_at": "2026-12-18T09:39:50.700649+00:00"
+      "collected_at": "2026-12-19T01:20:47.100004+00:00"
     },
     {
       "publisher": "NEOPLE",
@@ -373,7 +412,7 @@
       "published_on": "2026-11-12",
       "status": "ongoing",
       "event_format": "board",
-      "collected_at": "2026-12-18T09:39:50.700649+00:00"
+      "collected_at": "2026-12-19T01:20:47.100004+00:00"
     },
     {
       "publisher": "NEOPLE",
@@ -386,7 +425,7 @@
       "published_on": "2026-11-12",
       "status": "ongoing",
       "event_format": "board",
-      "collected_at": "2026-12-18T09:39:50.700649+00:00"
+      "collected_at": "2026-12-19T01:20:47.100004+00:00"
     },
     {
       "publisher": "NEOPLE",
@@ -399,7 +438,7 @@
       "published_on": "2026-11-12",
       "status": "ongoing",
       "event_format": "board",
-      "collected_at": "2026-12-18T09:39:50.700649+00:00"
+      "collected_at": "2026-12-19T01:20:47.100004+00:00"
     },
     {
       "publisher": "NEOPLE",
@@ -412,7 +451,7 @@
       "published_on": "2026-11-12",
       "status": "ongoing",
       "event_format": "board",
-      "collected_at": "2026-12-18T09:39:50.700649+00:00"
+      "collected_at": "2026-12-19T01:20:47.100004+00:00"
     },
     {
       "publisher": "NEOPLE",
@@ -425,7 +464,7 @@
       "published_on": "2026-11-12",
       "status": "ongoing",
       "event_format": "board",
-      "collected_at": "2026-12-18T09:39:50.700649+00:00"
+      "collected_at": "2026-12-19T01:20:47.100004+00:00"
     },
     {
       "publisher": "NEOPLE",
@@ -438,7 +477,7 @@
       "published_on": "2026-11-12",
       "status": "ongoing",
       "event_format": "board",
-      "collected_at": "2026-12-18T09:39:50.700649+00:00"
+      "collected_at": "2026-12-19T01:20:47.100004+00:00"
     },
     {
       "publisher": "NEOPLE",
@@ -451,7 +490,7 @@
       "published_on": "2026-11-05",
       "status": "ongoing",
       "event_format": "board",
-      "collected_at": "2026-12-18T09:39:50.700649+00:00"
+      "collected_at": "2026-12-19T01:20:47.100004+00:00"
     },
     {
       "publisher": "NEOPLE",
@@ -464,7 +503,7 @@
       "published_on": "2026-11-05",
       "status": "ongoing",
       "event_format": "board",
-      "collected_at": "2026-12-18T09:39:50.700649+00:00"
+      "collected_at": "2026-12-19T01:20:47.100004+00:00"
     },
     {
       "publisher": "NEOPLE",
@@ -477,7 +516,7 @@
       "published_on": "2026-11-05",
       "status": "ongoing",
       "event_format": "board",
-      "collected_at": "2026-12-18T09:39:50.700649+00:00"
+      "collected_at": "2026-12-19T01:20:47.100004+00:00"
     },
     {
       "publisher": "NEOPLE",
@@ -490,7 +529,7 @@
       "published_on": "2026-10-22",
       "status": "ongoing",
       "event_format": "board",
-      "collected_at": "2026-12-18T09:39:50.700649+00:00"
+      "collected_at": "2026-12-19T01:20:47.100004+00:00"
     },
     {
       "publisher": "NEOPLE",
@@ -503,7 +542,7 @@
       "published_on": "2026-08-27",
       "status": "ongoing",
       "event_format": "board",
-      "collected_at": "2026-12-18T09:39:50.700649+00:00"
+      "collected_at": "2026-12-19T01:20:47.100004+00:00"
     }
   ]
 }
