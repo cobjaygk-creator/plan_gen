@@ -8,6 +8,7 @@ const EMAIL_DOMAIN = "actoz.com"; // 백엔드 SIGNUP_EMAIL_DOMAIN과 같은 값
 export function SignupPage() {
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
+  const [passwordConfirm, setPasswordConfirm] = useState("");
   const [name, setName] = useState("");
   const [defaultJobType, setDefaultJobType] = useState<"planner" | "designer">("planner");
   const [error, setError] = useState<string | null>(null);
@@ -17,6 +18,10 @@ export function SignupPage() {
   async function handleSubmit(e: FormEvent) {
     e.preventDefault();
     setError(null);
+    if (password !== passwordConfirm) {
+      setError("비밀번호가 일치하지 않습니다.");
+      return;
+    }
     setSubmitting(true);
     try {
       const res = await api.register(email, password, name, defaultJobType);
@@ -82,6 +87,18 @@ export function SignupPage() {
               minLength={8}
               value={password}
               onChange={(e) => setPassword(e.target.value)}
+              required
+            />
+          </div>
+          <div className="field">
+            <label htmlFor="su-pw-confirm">비밀번호 확인</label>
+            <input
+              id="su-pw-confirm"
+              type="password"
+              autoComplete="new-password"
+              minLength={8}
+              value={passwordConfirm}
+              onChange={(e) => setPasswordConfirm(e.target.value)}
               required
             />
           </div>
