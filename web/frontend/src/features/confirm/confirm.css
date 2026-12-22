@@ -1,159 +1,138 @@
 .confirm-page {
+  max-width: 820px;
+  margin: 0 auto;
   display: flex;
   flex-direction: column;
-  gap: 24px;
-  max-width: 760px;
+  gap: var(--sp-5);
+}
+
+.confirm-head {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--sp-3);
+  align-items: flex-end;
+  justify-content: space-between;
+}
+
+.confirm-head h1 {
+  margin: 0 0 var(--sp-1);
+  font-size: var(--fs-page);
+}
+
+.confirm-head p {
+  margin: 0;
+  color: var(--ink-muted);
+  font-size: var(--fs-body);
 }
 
 .confirm-card {
-  background: #fff;
-  border: 1px solid #e5e5e5;
-  border-radius: 12px;
-  padding: 20px 24px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  box-shadow: var(--shadow);
+  padding: var(--sp-5);
 }
 
 .confirm-card h2 {
-  margin: 0 0 16px;
-  font-size: 16px;
-  font-weight: 500;
+  margin: 0 0 var(--sp-4);
+  font-size: var(--fs-title);
+  font-weight: 700;
 }
 
 .confirm-field {
   display: flex;
   flex-direction: column;
-  gap: 4px;
-  margin-bottom: 12px;
+  gap: var(--sp-1);
+  margin-bottom: var(--sp-3);
 }
 
 .confirm-field label {
-  font-size: 13px;
-  color: #666;
+  font-size: 12.5px;
+  font-weight: 600;
+  color: var(--ink-muted);
 }
 
-.confirm-row {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  gap: 12px;
-  padding: 10px 12px;
-  border: 1px solid #e5e5e5;
-  border-radius: 8px;
-}
-
-.confirm-row + .confirm-row {
-  margin-top: 8px;
-}
-
-.confirm-row-left {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  min-width: 0;
-}
-
-.confirm-row-title {
-  font-size: 14px;
-  font-weight: 500;
-  margin: 0;
-}
-
-.confirm-row-sub {
-  font-size: 12px;
-  color: #999;
-  margin: 2px 0 0;
-}
-
-.confirm-badge-type {
-  font-size: 11px;
-  width: 40px;
-  text-align: center;
-  padding: 3px 0;
-  border-radius: 6px;
-  flex-shrink: 0;
-}
-.confirm-badge-type.planner { background: #e6f1fb; color: #0c447c; }
-.confirm-badge-type.designer { background: #fbeaf0; color: #72243e; }
-
-.confirm-badge-status {
-  font-size: 12px;
-  padding: 4px 10px;
-  border-radius: 6px;
-  flex-shrink: 0;
-}
-.confirm-badge-status.pending { background: #faeeda; color: #633806; }
-.confirm-badge-status.approved { background: #eaf3de; color: #27500a; }
-.confirm-badge-status.needs_fix { background: #fcebeb; color: #791f1f; }
-
-.confirm-empty {
-  color: #999;
-  font-size: 14px;
-  padding: 24px 0;
-  text-align: center;
-}
-
-.confirm-review-list {
-  margin-top: 8px;
-  padding-left: 0;
-  list-style: none;
-  font-size: 13px;
-  color: #666;
-}
-
-.confirm-detail-fields {
+.confirm-field input,
+.confirm-field select,
+.confirm-field textarea {
   width: 100%;
-  font-size: 13px;
-  margin-bottom: 12px;
-}
-.confirm-detail-fields td {
-  padding: 4px 0;
-}
-.confirm-detail-fields td:first-child {
-  color: #666;
-  width: 70px;
+  font-size: 14px;
+  padding: 10px 12px;
+  border: 1px solid var(--border-strong);
+  border-radius: 6px;
+  background: var(--surface);
+  color: var(--ink);
+  outline: none;
+  transition: border-color 0.15s, box-shadow 0.15s;
 }
 
+.confirm-field input:focus,
+.confirm-field select:focus,
+.confirm-field textarea:focus {
+  border-color: var(--accent);
+  box-shadow: 0 0 0 3px var(--accent-soft);
+}
+
+/* ---------------- 현황판 ---------------- */
 .confirm-dashboard {
   display: flex;
   flex-direction: column;
-  gap: 12px;
+  gap: var(--sp-3);
 }
 
 .confirm-stat-row {
   display: grid;
   grid-template-columns: repeat(4, 1fr);
-  gap: 12px;
+  gap: var(--sp-3);
 }
 
 .confirm-stat {
+  position: relative;
   display: flex;
   flex-direction: column;
-  align-items: center;
-  gap: 4px;
-  background: #fff;
-  border: 1px solid #e5e5e5;
-  border-radius: 12px;
-  padding: 16px 8px;
+  gap: 2px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: var(--sp-4);
+  padding-left: calc(var(--sp-4) + 4px);
+  overflow: hidden;
 }
+
+.confirm-stat::before {
+  content: "";
+  position: absolute;
+  inset: 0 auto 0 0;
+  width: 4px;
+  background: var(--border-strong);
+}
+
+.confirm-stat.pending::before { background: var(--warning); }
+.confirm-stat.approved::before { background: var(--success); }
+.confirm-stat.needs_fix::before { background: var(--danger); }
 
 .confirm-stat-value {
-  font-size: 22px;
-  font-weight: 600;
-  color: #222;
+  font-size: 26px;
+  font-weight: 700;
+  color: var(--ink);
+  font-variant-numeric: tabular-nums;
+  line-height: 1.2;
 }
 
-.confirm-stat.pending .confirm-stat-value { color: #633806; }
-.confirm-stat.approved .confirm-stat-value { color: #27500a; }
-.confirm-stat.needs_fix .confirm-stat-value { color: #791f1f; }
+.confirm-stat.pending .confirm-stat-value { color: var(--warning); }
+.confirm-stat.approved .confirm-stat-value { color: var(--success); }
+.confirm-stat.needs_fix .confirm-stat-value { color: var(--danger); }
 
 .confirm-stat-label {
-  font-size: 12px;
-  color: #999;
+  font-size: var(--fs-meta);
+  color: var(--ink-muted);
 }
 
+/* ---------------- 탭 ---------------- */
 .confirm-tabs {
   display: flex;
-  gap: 4px;
-  border-bottom: 1px solid #e5e5e5;
+  gap: var(--sp-1);
+  border-bottom: 1px solid var(--border);
 }
 
 .confirm-tab {
@@ -165,29 +144,133 @@
   border-bottom: 2px solid transparent;
   padding: 10px 14px;
   font-size: 14px;
-  color: #666;
+  font-family: var(--font);
+  color: var(--ink-muted);
   cursor: pointer;
+  transition: color 0.15s, border-color 0.15s;
 }
 
 .confirm-tab:hover {
-  color: #222;
+  color: var(--ink);
 }
 
 .confirm-tab.active {
-  color: #222;
-  font-weight: 600;
-  border-bottom-color: #222;
+  color: var(--ink);
+  font-weight: 700;
+  border-bottom-color: var(--accent);
 }
 
 .confirm-tab-count {
   font-size: 12px;
-  color: #999;
-  background: #f1f1f1;
+  font-variant-numeric: tabular-nums;
+  color: var(--ink-muted);
+  background: var(--surface-sunken);
   border-radius: 10px;
   padding: 1px 7px;
 }
 
 .confirm-tab.active .confirm-tab-count {
-  background: #e4e4e4;
-  color: #444;
+  background: var(--accent-soft);
+  color: var(--accent);
+}
+
+/* ---------------- 요청 목록 ---------------- */
+.confirm-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: var(--sp-3);
+  padding: var(--sp-3) var(--sp-4);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--surface);
+}
+
+.confirm-row + .confirm-row,
+.confirm-row + div > .confirm-row {
+  margin-top: var(--sp-2);
+}
+
+.confirm-row-left {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-3);
+  min-width: 0;
+}
+
+.confirm-row-title {
+  font-size: 14.5px;
+  font-weight: 600;
+  margin: 0;
+  color: var(--ink);
+}
+
+.confirm-row-sub {
+  font-size: var(--fs-meta);
+  color: var(--ink-faint);
+  margin: 2px 0 0;
+}
+
+.confirm-row-sub a {
+  color: var(--accent);
+  font-weight: 600;
+}
+
+.confirm-badge-type {
+  font-size: 11px;
+  font-weight: 700;
+  width: 42px;
+  text-align: center;
+  padding: 4px 0;
+  border-radius: 6px;
+  flex-shrink: 0;
+}
+.confirm-badge-type.planner { background: var(--accent-soft); color: var(--accent); }
+.confirm-badge-type.designer { background: #fbeaf0; color: #a1365a; }
+
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) .confirm-badge-type.designer { background: #3a2230; color: #ec9cb7; }
+}
+:root[data-theme="dark"] .confirm-badge-type.designer { background: #3a2230; color: #ec9cb7; }
+
+.confirm-badge-status {
+  font-size: 12px;
+  font-weight: 600;
+  padding: 4px 10px;
+  border-radius: 999px;
+  flex-shrink: 0;
+}
+.confirm-badge-status.pending { background: color-mix(in srgb, var(--warning) 16%, transparent); color: var(--warning); }
+.confirm-badge-status.approved { background: color-mix(in srgb, var(--success) 16%, transparent); color: var(--success); }
+.confirm-badge-status.needs_fix { background: color-mix(in srgb, var(--danger) 16%, transparent); color: var(--danger); }
+
+.confirm-empty {
+  color: var(--ink-faint);
+  font-size: var(--fs-body);
+  padding: var(--sp-6) 0;
+  text-align: center;
+}
+
+.confirm-review-list {
+  margin: var(--sp-2) 0 0;
+  padding-left: 0;
+  list-style: none;
+  font-size: 12.5px;
+  color: var(--ink-muted);
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.confirm-detail-fields {
+  width: 100%;
+  font-size: 13px;
+  margin-bottom: var(--sp-3);
+}
+.confirm-detail-fields td {
+  padding: 4px 0;
+}
+.confirm-detail-fields td:first-child {
+  color: var(--ink-muted);
+  width: 70px;
 }

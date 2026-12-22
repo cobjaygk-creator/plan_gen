@@ -355,6 +355,13 @@ export function ConfirmPage() {
 
   return (
     <div className="confirm-page">
+      <div className="confirm-head">
+        <div>
+          <h1>컨펌 요청</h1>
+          <p>{isReviewer ? "팀원이 등록한 요청을 검토하고 승인하거나 수정요청을 남기세요." : "작업물을 등록하고 팀장의 검토 결과를 확인하세요."}</p>
+        </div>
+      </div>
+
       {!isReviewer && (
         <>
           {form ? (
