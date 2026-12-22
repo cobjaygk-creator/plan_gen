@@ -67,7 +67,7 @@ const FORM_TITLE: Record<FormMode, string> = {
   create: "컨펌 요청 작성", "edit-draft": "초안 수정", resubmit: "반려 건 재승인 요청",
 };
 const FORM_SUBMIT_LABEL: Record<FormMode, string> = {
-  create: "임시저장", "edit-draft": "임시저장", resubmit: "재승인 요청",
+  create: "초안완료", "edit-draft": "초안완료", resubmit: "재승인 요청",
 };
 
 function RequestForm({
@@ -132,7 +132,7 @@ function RequestForm({
       {error && <div className="error-text">{error}</div>}
       <div style={{ display: "flex", gap: 8, justifyContent: "flex-end" }}>
         {onCancel && (
-          <button type="button" onClick={onCancel}>
+          <button type="button" className="btn btn-ghost" onClick={onCancel}>
             취소
           </button>
         )}
@@ -146,6 +146,13 @@ function RequestForm({
 
 function initial(name: string): string {
   return name.trim().slice(0, 1) || "?";
+}
+
+// 사내 공유폴더 경로(\\host\share\... 또는 C:\...)를 file:// URI로
+// 바꿔 클릭하면 바로 그 폴더가 열리도록 한다.
+function folderUrl(path: string): string {
+  const normalized = path.replace(/\\/g, "/");
+  return normalized.startsWith("//") ? `file:${normalized}` : `file:///${normalized.replace(/^\/+/, "")}`;
 }
 
 function RequestCard({
@@ -164,12 +171,11 @@ function RequestCard({
   const [comment, setComment] = useState("");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const [copied, setCopied] = useState(false);
 
-  async function copyPath(path: string) {
-    await navigator.clipboard.writeText(path);
-    setCopied(true);
-    setTimeout(() => setCopied(false), 1500);
+  function handleDelete() {
+    if (window.confirm("삭제하시겠습니까?")) {
+      onDelete?.();
+    }
   }
 
   async function act(action: "approved" | "needs_fix") {
@@ -221,14 +227,14 @@ function RequestCard({
             </a>
           )}
           {request.file_path && (
-            <button type="button" className="btn btn-ghost btn-sm" onClick={() => copyPath(request.file_path!)}>
-              {copied ? "경로 복사됨" : "경로 복사"}
-            </button>
+            <a className="btn btn-ghost btn-sm" href={folderUrl(request.file_path)} target="_blank" rel="noreferrer">
+              폴더 열기
+            </a>
           )}
         </div>
         {isDraft ? (
           <div className="confirm-box-draft-actions">
-            <button type="button" className="btn btn-ghost btn-sm" onClick={onDelete ?? undefined}>
+            <button type="button" className="btn btn-ghost btn-sm" onClick={handleDelete} disabled={!onDelete}>
               삭제
             </button>
             <button type="button" className="btn btn-ghost btn-sm" onClick={onEditDraft ?? undefined}>
@@ -244,7 +250,7 @@ function RequestCard({
           </button>
         ) : canResubmit ? (
           <div className="confirm-box-draft-actions">
-            <button type="button" className="btn btn-ghost btn-sm" onClick={onDelete ?? undefined}>
+            <button type="button" className="btn btn-ghost btn-sm" onClick={handleDelete} disabled={!onDelete}>
               업무 폐기
             </button>
             <button type="button" className="btn btn-primary btn-sm" onClick={onResubmit ?? undefined}>
