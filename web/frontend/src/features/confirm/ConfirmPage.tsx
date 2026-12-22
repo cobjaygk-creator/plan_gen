@@ -148,13 +148,6 @@ function initial(name: string): string {
   return name.trim().slice(0, 1) || "?";
 }
 
-// 사내 공유폴더 경로(\\host\share\... 또는 C:\...)를 file:// URI로
-// 바꿔 클릭하면 바로 그 폴더가 열리도록 한다.
-function folderUrl(path: string): string {
-  const normalized = path.replace(/\\/g, "/");
-  return normalized.startsWith("//") ? `file:${normalized}` : `file:///${normalized.replace(/^\/+/, "")}`;
-}
-
 function RequestCard({
   index, request, canReview, onReviewed, onEditDraft, onResubmit, onSubmitDraft, onDelete,
 }: {
@@ -171,6 +164,13 @@ function RequestCard({
   const [comment, setComment] = useState("");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [copied, setCopied] = useState(false);
+
+  async function copyPath(path: string) {
+    await navigator.clipboard.writeText(path);
+    setCopied(true);
+    setTimeout(() => setCopied(false), 1500);
+  }
 
   function handleDelete() {
     if (window.confirm("삭제하시겠습니까?")) {
@@ -227,9 +227,9 @@ function RequestCard({
             </a>
           )}
           {request.file_path && (
-            <a className="btn btn-ghost btn-sm" href={folderUrl(request.file_path)} target="_blank" rel="noreferrer">
-              폴더 열기
-            </a>
+            <button type="button" className="btn btn-ghost btn-sm" onClick={() => copyPath(request.file_path!)}>
+              {copied ? "경로 복사됨" : "경로 복사"}
+            </button>
           )}
         </div>
         {isDraft ? (
@@ -241,7 +241,7 @@ function RequestCard({
               수정
             </button>
             <button type="button" className="btn btn-primary btn-sm" onClick={onSubmitDraft ?? undefined}>
-              제출
+              승인요청
             </button>
           </div>
         ) : canOpenReview ? (
@@ -261,12 +261,10 @@ function RequestCard({
           <span className="confirm-box-noop">–</span>
         )}
       </div>
-      {lastReview && (
+      {lastReview && lastReview.comment && (
         <div className={`confirm-box-log ${lastReview.action}`}>
           <p className="confirm-box-log-time">{formatDateTime(lastReview.created_at)}</p>
-          <p className="confirm-box-log-message">
-            {lastReview.comment || (lastReview.action === "approved" ? "승인했어요." : "수정이 필요합니다.")}
-          </p>
+          <p className="confirm-box-log-message">{lastReview.comment}</p>
         </div>
       )}
       {expanded && (
@@ -300,12 +298,12 @@ type StatusFilter = "draft" | "unapproved" | "needs_fix" | "approved";
 const REQUESTER_TABS: { key: StatusFilter; label: string }[] = [
   { key: "draft", label: "초안" },
   { key: "unapproved", label: "미승인" },
-  { key: "needs_fix", label: "반려" },
+  { key: "needs_fix", label: "수정요청" },
   { key: "approved", label: "승인완료" },
 ];
 const REVIEWER_TABS: { key: StatusFilter; label: string }[] = [
   { key: "unapproved", label: "미승인" },
-  { key: "needs_fix", label: "반려" },
+  { key: "needs_fix", label: "수정요청" },
   { key: "approved", label: "승인완료" },
 ];
 
@@ -461,8 +459,10 @@ export function ConfirmPage() {
         await api.resubmitConfirmRequest(form.id, body);
       } else if (form.mode === "edit-draft" && form.id) {
         await api.updateConfirmDraft(form.id, body);
+        setFilter("draft");
       } else {
         await api.createConfirmRequest(body);
+        setFilter("draft");
       }
       closeForm();
       await load();
