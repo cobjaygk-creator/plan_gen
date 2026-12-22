@@ -18,7 +18,7 @@
   --cf-plan-fg: #1d4ed8;
   --cf-design-bg: #fdf2f8;
   --cf-design-fg: #be185d;
-  --cf-box-planner-bg: #eff6ff;
+  --cf-box-planner-bg: #f0fdf4;
   --cf-box-designer-bg: #fefce8;
 }
 
@@ -34,7 +34,7 @@
     --cf-plan-fg: var(--accent);
     --cf-design-bg: #3a2230;
     --cf-design-fg: #ec9cb7;
-    --cf-box-planner-bg: color-mix(in srgb, var(--accent) 10%, var(--surface));
+    --cf-box-planner-bg: color-mix(in srgb, var(--success) 14%, var(--surface));
     --cf-box-designer-bg: color-mix(in srgb, var(--warning) 12%, var(--surface));
   }
 }
@@ -49,7 +49,7 @@
   --cf-plan-fg: var(--accent);
   --cf-design-bg: #3a2230;
   --cf-design-fg: #ec9cb7;
-  --cf-box-planner-bg: color-mix(in srgb, var(--accent) 10%, var(--surface));
+  --cf-box-planner-bg: color-mix(in srgb, var(--success) 14%, var(--surface));
   --cf-box-designer-bg: color-mix(in srgb, var(--warning) 12%, var(--surface));
 }
 

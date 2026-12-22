@@ -1,4 +1,4 @@
-import { useEffect, useState, type FormEvent } from "react";
+import { useEffect, useRef, useState, type FormEvent } from "react";
 import { useAuth } from "../../auth/AuthContext";
 import { api, ApiError } from "../../api/client";
 import type { ConfirmJobType, ConfirmRequest, ConfirmStatus } from "../../api/types";
@@ -377,6 +377,36 @@ export function ConfirmPage() {
 
   const tabs = isReviewer ? REVIEWER_TABS : REQUESTER_TABS;
 
+  // 작성/수정/재제출 폼을 열 때 브라우저 히스토리에 더미 항목을 하나
+  // 쌓아둔다 — 이러면 폼이 열린 상태에서 뒤로가기를 눌렀을 때 전혀
+  // 다른 페이지로 나가버리지 않고 폼만 닫히고 목록이 보인다.
+  const formHistoryPushed = useRef(false);
+
+  useEffect(() => {
+    function handlePopState() {
+      formHistoryPushed.current = false;
+      setForm(null);
+    }
+    window.addEventListener("popstate", handlePopState);
+    return () => window.removeEventListener("popstate", handlePopState);
+  }, []);
+
+  function openForm(next: FormState) {
+    setFormError(null);
+    setForm(next);
+    window.history.pushState({ confirmForm: true }, "");
+    formHistoryPushed.current = true;
+  }
+
+  function closeForm() {
+    if (formHistoryPushed.current) {
+      formHistoryPushed.current = false;
+      window.history.back();
+    } else {
+      setForm(null);
+    }
+  }
+
   async function load() {
     setLoading(true);
     try {
@@ -394,18 +424,15 @@ export function ConfirmPage() {
   }, [isReviewer, user]);
 
   function startNewRequest() {
-    setFormError(null);
-    setForm(emptyForm(user?.default_job_type ?? "planner"));
+    openForm(emptyForm(user?.default_job_type ?? "planner"));
   }
 
   function startEditDraft(request: ConfirmRequest) {
-    setFormError(null);
-    setForm(requestToForm(request, "edit-draft"));
+    openForm(requestToForm(request, "edit-draft"));
   }
 
   function startResubmit(request: ConfirmRequest) {
-    setFormError(null);
-    setForm(requestToForm(request, "resubmit"));
+    openForm(requestToForm(request, "resubmit"));
   }
 
   async function handleSubmitForm() {
@@ -431,7 +458,7 @@ export function ConfirmPage() {
       } else {
         await api.createConfirmRequest(body);
       }
-      setForm(null);
+      closeForm();
       await load();
     } catch (err) {
       setFormError(err instanceof ApiError ? err.message : "저장에 실패했습니다.");
@@ -484,7 +511,7 @@ export function ConfirmPage() {
           form={form}
           onChange={setForm}
           onSubmit={handleSubmitForm}
-          onCancel={() => setForm(null)}
+          onCancel={closeForm}
           submitting={submitting}
           error={formError}
         />
