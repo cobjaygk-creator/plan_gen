@@ -4,11 +4,11 @@ from __future__ import annotations
 import json
 from urllib.parse import urlparse
 
-from fastapi import APIRouter, Depends
+from fastapi import APIRouter, Depends, HTTPException, status
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
-from ..config import BENCHMARK_DATA_DIR
+from ..config import AUTO_REFRESH_ENABLED, BENCHMARK_DATA_DIR
 from ..database import get_db
 from ..deps import get_current_user, get_current_user_optional
 from ..media_cache import as_absolute_path
@@ -83,6 +83,10 @@ def _last_refresh() -> dict:
 
 @router.post("/refresh")
 def refresh_game_sites(user: User = Depends(get_current_user)):
+    if not AUTO_REFRESH_ENABLED:
+        # event-bench/routes.py와 같은 이유: 로컬에서는 수동 "새로고침"도
+        # 실제 외부 사이트를 긁지 않도록 막는다.
+        raise HTTPException(status.HTTP_403_FORBIDDEN, "로컬 환경에서는 수집 기능을 사용할 수 없습니다.")
     return refresh_portal_sites()
 
 

@@ -7,7 +7,7 @@ from threading import Lock
 
 from fastapi import APIRouter, Depends, HTTPException, status
 
-from ..config import BENCHMARK_DATA_DIR
+from ..config import AUTO_REFRESH_ENABLED, BENCHMARK_DATA_DIR
 from ..deps import get_current_user, get_current_user_optional, require_admin
 from ..media_cache import as_absolute_path
 from ..models import User
@@ -68,6 +68,11 @@ def collection_history(user: User = Depends(require_admin)):
 @router.post("/refresh")
 def refresh_candidates(user: User = Depends(get_current_user)):
     """Run the isolated event collector once and return the refreshed list."""
+    if not AUTO_REFRESH_ENABLED:
+        # 스케줄러와 같은 기준(APP_ENV=production)으로, 수동 "새로고침" 버튼도
+        # 로컬에서는 실제 외부 사이트를 긁지 않도록 막는다 — 이전까지는 이
+        # 엔드포인트에 그 구분이 없어 로컬에서 버튼만 눌러도 수집이 됐다.
+        raise HTTPException(status.HTTP_403_FORBIDDEN, "로컬 환경에서는 수집 기능을 사용할 수 없습니다.")
     if not _REFRESH_LOCK.acquire(blocking=False):
         raise HTTPException(status.HTTP_409_CONFLICT, "\uc774\ubca4\ud2b8 \uc218\uc9d1\uc774 \uc774\ubbf8 \uc9c4\ud589 \uc911\uc785\ub2c8\ub2e4.")
     try:
