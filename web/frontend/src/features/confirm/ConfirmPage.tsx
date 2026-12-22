@@ -7,6 +7,22 @@ import "./confirm.css";
 const JOB_TYPE_LABEL: Record<ConfirmJobType, string> = { planner: "기획", designer: "디자인" };
 const STATUS_LABEL: Record<ConfirmStatus, string> = { pending: "대기중", approved: "승인", needs_fix: "수정요청" };
 
+// 업무 URL은 항상 사내 업무요청 게시판(work.actoz.com) 링크라서, 사용자는
+// 업무번호만 입력하고 전체 URL은 여기서 조립한다.
+const WORK_URL_PREFIX = "https://work.actoz.com/project/my/";
+
+function workNumberFromUrl(url: string): string {
+  return url.startsWith(WORK_URL_PREFIX) ? url.slice(WORK_URL_PREFIX.length) : url;
+}
+
+function workUrlFromNumber(numberOrUrl: string): string {
+  const trimmed = numberOrUrl.trim();
+  if (!trimmed) return "";
+  // 숫자만 입력했으면 업무번호로 보고 URL을 조립하고, 이미 URL을 붙여넣은
+  // 경우(과거 데이터 재제출 등)는 그대로 둔다.
+  return /^\d+$/.test(trimmed) ? `${WORK_URL_PREFIX}${trimmed}` : trimmed;
+}
+
 function formatDateTime(value: string): string {
   return new Intl.DateTimeFormat("ko-KR", {
     timeZone: "Asia/Seoul", month: "2-digit", day: "2-digit", hour: "2-digit", minute: "2-digit", hour12: false,
@@ -61,11 +77,12 @@ function RequestForm({
         />
       </div>
       <div className="confirm-field">
-        <label>업무 URL</label>
+        <label>업무번호</label>
         <input
-          value={form.task_url}
-          onChange={(e) => onChange({ ...form, task_url: e.target.value })}
-          placeholder="https://..."
+          value={workNumberFromUrl(form.task_url)}
+          onChange={(e) => onChange({ ...form, task_url: workUrlFromNumber(e.target.value) })}
+          placeholder="23367"
+          inputMode="numeric"
         />
       </div>
       <div className="confirm-field">
@@ -313,7 +330,7 @@ export function ConfirmPage() {
   async function handleSubmitForm() {
     if (!form) return;
     if (!form.task_url.trim() && !form.file_path.trim()) {
-      setFormError("업무 URL 또는 파일 경로 중 하나는 입력해야 합니다.");
+      setFormError("업무번호 또는 파일 경로 중 하나는 입력해야 합니다.");
       return;
     }
     setSubmitting(true);
