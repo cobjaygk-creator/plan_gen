@@ -1,6 +1,7 @@
-"""컨펌(검토요청) 시스템 — 등록/재제출/검토 흐름과 권한, 11~16시 즉시발송
-게이트를 검증한다. 실제 메일 발송은 GMAIL_SMTP_USER/GMAIL_SMTP_APP_PASSWORD
-미설정이라 항상 no-op(로그만 남김)이라 MailError 걱정 없이 그대로 호출된다."""
+"""컨펌(검토요청) 시스템 — 임시저장/제출/재제출/검토 흐름과 권한, 11~16시
+즉시발송 게이트를 검증한다. 실제 메일 발송은 GMAIL_SMTP_USER/
+GMAIL_SMTP_APP_PASSWORD 미설정이라 항상 no-op(로그만 남김)이라 MailError
+걱정 없이 그대로 호출된다."""
 from datetime import datetime, timedelta, timezone
 
 from app.confirm.scheduler import is_within_immediate_notify_window
@@ -9,6 +10,16 @@ from app.confirm.scheduler import is_within_immediate_notify_window
 def _login(client, email, password="hunter2"):
     res = client.post("/auth/login", json={"email": email, "password": password})
     assert res.status_code == 200, res.text
+
+
+def _create_and_submit(client, **fields):
+    """작성(draft) 후 바로 제출(pending)까지 끝낸 요청을 돌려준다 — 기존
+    "등록하면 바로 pending"을 가정하던 테스트들이 재사용하는 헬퍼."""
+    body = {"task_name": "배너", "task_url": "https://x", **fields}
+    created = client.post("/confirm-requests", json=body).json()
+    submitted = client.post(f"/confirm-requests/{created['id']}/submit")
+    assert submitted.status_code == 200, submitted.text
+    return submitted.json()
 
 
 def test_create_requires_login(client):
@@ -23,6 +34,27 @@ def test_create_requires_url_or_path(client, make_user):
     assert res.status_code == 400
 
 
+def test_create_saves_as_draft_and_is_hidden_from_reviewer(client, make_user):
+    kim = make_user(email="kim@team.com", default_job_type="designer")
+    make_user(email="leader@team.com", role="reviewer")
+    _login(client, "kim@team.com")
+    res = client.post("/confirm-requests", json={"task_name": "아이콘 교체", "task_url": "https://x"})
+    assert res.status_code == 201, res.text
+    body = res.json()
+    assert body["job_type"] == "designer"
+    assert body["status"] == "draft"
+    assert body["requester_id"] == kim.id
+
+    # 본인은 목록에서 보이고
+    mine = client.get("/confirm-requests/mine").json()
+    assert len(mine) == 1
+    client.post("/auth/logout")
+
+    # 제출 전에는 팀장에게 아예 보이지 않는다
+    _login(client, "leader@team.com")
+    assert client.get("/confirm-requests").json() == []
+
+
 def test_create_defaults_job_type_from_user_and_is_private_to_requester(client, make_user):
     kim = make_user(email="kim@team.com", default_job_type="designer")
     make_user(email="lee@team.com", default_job_type="planner")
@@ -31,7 +63,6 @@ def test_create_defaults_job_type_from_user_and_is_private_to_requester(client, 
     assert res.status_code == 201, res.text
     body = res.json()
     assert body["job_type"] == "designer"
-    assert body["status"] == "pending"
     assert body["requester_id"] == kim.id
 
     # 본인은 목록에서 보이고
@@ -45,11 +76,104 @@ def test_create_defaults_job_type_from_user_and_is_private_to_requester(client, 
     assert client.get("/confirm-requests").status_code == 403  # member는 전체 목록 접근 불가
 
 
+def test_update_draft_requires_ownership_and_draft_status(client, make_user):
+    make_user(email="kim@team.com")
+    make_user(email="lee@team.com")
+    _login(client, "kim@team.com")
+    created = client.post("/confirm-requests", json={"task_name": "배너", "task_url": "https://x"}).json()
+    client.post("/auth/logout")
+
+    # 다른 사람은 수정 불가
+    _login(client, "lee@team.com")
+    res = client.patch(f"/confirm-requests/{created['id']}", json={"task_name": "배너2", "task_url": "https://y"})
+    assert res.status_code == 403
+    client.post("/auth/logout")
+
+    # 본인은 draft 상태에서 몇 번이든 수정 가능
+    _login(client, "kim@team.com")
+    res2 = client.patch(f"/confirm-requests/{created['id']}", json={"task_name": "배너2", "task_url": "https://y"})
+    assert res2.status_code == 200, res2.text
+    assert res2.json()["task_name"] == "배너2"
+    assert res2.json()["status"] == "draft"
+
+    # 제출 후에는 수정 불가(draft 상태만 허용)
+    client.post(f"/confirm-requests/{created['id']}/submit")
+    res3 = client.patch(f"/confirm-requests/{created['id']}", json={"task_name": "배너3", "task_url": "https://z"})
+    assert res3.status_code == 409
+
+
+def test_submit_requires_ownership_and_draft_status_and_notifies(client, make_user):
+    make_user(email="kim@team.com")
+    make_user(email="lee@team.com")
+    make_user(email="leader@team.com", role="reviewer")
+    _login(client, "kim@team.com")
+    created = client.post("/confirm-requests", json={"task_name": "배너", "task_url": "https://x"}).json()
+    client.post("/auth/logout")
+
+    # 다른 사람은 제출 불가
+    _login(client, "lee@team.com")
+    res = client.post(f"/confirm-requests/{created['id']}/submit")
+    assert res.status_code == 403
+    client.post("/auth/logout")
+
+    # 본인이 제출하면 pending이 되고 팀장 목록에도 보인다
+    _login(client, "kim@team.com")
+    res2 = client.post(f"/confirm-requests/{created['id']}/submit")
+    assert res2.status_code == 200, res2.text
+    assert res2.json()["status"] == "pending"
+    client.post("/auth/logout")
+
+    _login(client, "leader@team.com")
+    assert len(client.get("/confirm-requests").json()) == 1
+
+    # draft 상태가 아닌 건은 다시 제출할 수 없다
+    client.post("/auth/logout")
+    _login(client, "kim@team.com")
+    res3 = client.post(f"/confirm-requests/{created['id']}/submit")
+    assert res3.status_code == 409
+
+
+def test_delete_allows_draft_and_needs_fix_only(client, make_user):
+    make_user(email="kim@team.com")
+    make_user(email="lee@team.com")
+    make_user(email="leader@team.com", role="reviewer")
+    _login(client, "kim@team.com")
+    draft = client.post("/confirm-requests", json={"task_name": "배너", "task_url": "https://x"}).json()
+    client.post("/auth/logout")
+
+    # 다른 사람은 삭제 불가
+    _login(client, "lee@team.com")
+    res = client.delete(f"/confirm-requests/{draft['id']}")
+    assert res.status_code == 403
+    client.post("/auth/logout")
+
+    # draft는 본인이 바로 삭제(폐기) 가능
+    _login(client, "kim@team.com")
+    res2 = client.delete(f"/confirm-requests/{draft['id']}")
+    assert res2.status_code == 204
+    assert client.get("/confirm-requests/mine").json() == []
+
+    # pending/approved 상태는 삭제 불가
+    submitted = _create_and_submit(client, task_name="배너2")
+    res3 = client.delete(f"/confirm-requests/{submitted['id']}")
+    assert res3.status_code == 409
+    client.post("/auth/logout")
+
+    # needs_fix 상태는 삭제(업무 폐기) 가능
+    _login(client, "leader@team.com")
+    client.post(f"/confirm-requests/{submitted['id']}/review", json={"action": "needs_fix", "comment": "다시"})
+    client.post("/auth/logout")
+
+    _login(client, "kim@team.com")
+    res4 = client.delete(f"/confirm-requests/{submitted['id']}")
+    assert res4.status_code == 204
+
+
 def test_reviewer_sees_all_requests(client, make_user):
     make_user(email="kim@team.com")
     make_user(email="leader@team.com", role="reviewer")
     _login(client, "kim@team.com")
-    client.post("/confirm-requests", json={"task_name": "배너", "task_url": "https://x"})
+    _create_and_submit(client)
     client.post("/auth/logout")
 
     _login(client, "leader@team.com")
@@ -62,7 +186,7 @@ def test_approve_notifies_requester_and_closes_request(client, make_user):
     make_user(email="kim@team.com")
     make_user(email="leader@team.com", role="reviewer")
     _login(client, "kim@team.com")
-    created = client.post("/confirm-requests", json={"task_name": "배너", "task_url": "https://x"}).json()
+    created = _create_and_submit(client)
     client.post("/auth/logout")
 
     _login(client, "leader@team.com")
@@ -79,7 +203,7 @@ def test_needs_fix_requires_comment(client, make_user):
     make_user(email="kim@team.com")
     make_user(email="leader@team.com", role="reviewer")
     _login(client, "kim@team.com")
-    created = client.post("/confirm-requests", json={"task_name": "배너", "task_url": "https://x"}).json()
+    created = _create_and_submit(client)
     client.post("/auth/logout")
 
     _login(client, "leader@team.com")
@@ -97,7 +221,7 @@ def test_member_cannot_review(client, make_user):
     make_user(email="kim@team.com")
     make_user(email="lee@team.com")
     _login(client, "kim@team.com")
-    created = client.post("/confirm-requests", json={"task_name": "배너", "task_url": "https://x"}).json()
+    created = _create_and_submit(client)
     client.post("/auth/logout")
 
     _login(client, "lee@team.com")
@@ -110,7 +234,7 @@ def test_resubmit_reuses_same_request_and_requires_ownership(client, make_user):
     make_user(email="lee@team.com")
     make_user(email="leader@team.com", role="reviewer")
     _login(client, "kim@team.com")
-    created = client.post("/confirm-requests", json={"task_name": "배너", "task_url": "https://x"}).json()
+    created = _create_and_submit(client)
     client.post("/auth/logout")
 
     _login(client, "leader@team.com")

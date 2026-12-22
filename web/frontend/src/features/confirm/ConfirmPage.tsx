@@ -5,7 +5,9 @@ import type { ConfirmJobType, ConfirmRequest, ConfirmStatus } from "../../api/ty
 import "./confirm.css";
 
 const JOB_TYPE_LABEL: Record<ConfirmJobType, string> = { planner: "기획", designer: "디자인" };
-const STATUS_LABEL: Record<ConfirmStatus, string> = { pending: "대기중", approved: "승인", needs_fix: "수정요청" };
+const STATUS_LABEL: Record<ConfirmStatus, string> = {
+  draft: "초안", pending: "대기중", approved: "승인", needs_fix: "수정요청",
+};
 
 // 업무 URL은 항상 사내 업무요청 게시판(work.actoz.com) 링크라서, 사용자는
 // 업무번호만 입력하고 전체 URL은 여기서 조립한다.
@@ -29,8 +31,15 @@ function formatDateTime(value: string): string {
   }).format(new Date(value));
 }
 
+// 폼은 세 가지 쓰임새로 재사용된다 — 새로 작성(create, 저장하면 초안),
+// 초안 수정(edit-draft, 저장해도 여전히 초안), 반려 건 재승인 요청
+// (resubmit, 저장하면 바로 대기 상태로 올라간다). 버튼 문구와 제출 동작이
+// 쓰임새마다 달라 mode로 구분한다.
+type FormMode = "create" | "edit-draft" | "resubmit";
+
 interface FormState {
-  id: number | null; // null이면 신규 등록, 값이 있으면 그 건을 재제출
+  mode: FormMode;
+  id: number | null; // create면 null
   job_type: ConfirmJobType;
   task_name: string;
   task_url: string;
@@ -39,8 +48,27 @@ interface FormState {
 }
 
 function emptyForm(defaultJobType: ConfirmJobType): FormState {
-  return { id: null, job_type: defaultJobType, task_name: "", task_url: "", file_path: "", memo: "" };
+  return { mode: "create", id: null, job_type: defaultJobType, task_name: "", task_url: "", file_path: "", memo: "" };
 }
+
+function requestToForm(request: ConfirmRequest, mode: FormMode): FormState {
+  return {
+    mode,
+    id: request.id,
+    job_type: request.job_type,
+    task_name: request.task_name,
+    task_url: request.task_url ?? "",
+    file_path: request.file_path ?? "",
+    memo: request.memo ?? "",
+  };
+}
+
+const FORM_TITLE: Record<FormMode, string> = {
+  create: "컨펌 요청 작성", "edit-draft": "초안 수정", resubmit: "반려 건 재승인 요청",
+};
+const FORM_SUBMIT_LABEL: Record<FormMode, string> = {
+  create: "임시저장", "edit-draft": "임시저장", resubmit: "재승인 요청",
+};
 
 function RequestForm({
   form, onChange, onSubmit, onCancel, submitting, error,
@@ -59,7 +87,7 @@ function RequestForm({
 
   return (
     <form className="confirm-card" onSubmit={handleSubmit}>
-      <h2>{form.id ? "컨펌 요청 재제출" : "컨펌 요청 등록"}</h2>
+      <h2>{FORM_TITLE[form.mode]}</h2>
       <div className="confirm-field">
         <label>구분</label>
         <select value={form.job_type} onChange={(e) => onChange({ ...form, job_type: e.target.value as ConfirmJobType })}>
@@ -109,7 +137,7 @@ function RequestForm({
           </button>
         )}
         <button type="submit" className="btn btn-primary" disabled={submitting}>
-          {submitting ? "제출 중..." : form.id ? "재제출" : "요청 제출"}
+          {submitting ? "저장 중..." : FORM_SUBMIT_LABEL[form.mode]}
         </button>
       </div>
     </form>
@@ -121,13 +149,16 @@ function initial(name: string): string {
 }
 
 function RequestCard({
-  index, request, canReview, onReviewed, onResubmit,
+  index, request, canReview, onReviewed, onEditDraft, onResubmit, onSubmitDraft, onDelete,
 }: {
   index: number;
   request: ConfirmRequest;
   canReview: boolean;
   onReviewed: (updated: ConfirmRequest) => void;
+  onEditDraft: (() => void) | null;
   onResubmit: (() => void) | null;
+  onSubmitDraft: (() => void) | null;
+  onDelete: (() => void) | null;
 }) {
   const [expanded, setExpanded] = useState(false);
   const [comment, setComment] = useState("");
@@ -159,6 +190,7 @@ function RequestCard({
     }
   }
 
+  const isDraft = request.status === "draft";
   const canOpenReview = canReview && request.status === "pending";
   const canResubmit = Boolean(onResubmit) && request.status === "needs_fix";
   const lastReview = request.reviews.length > 0 ? request.reviews[request.reviews.length - 1] : null;
@@ -194,14 +226,31 @@ function RequestCard({
             </button>
           )}
         </div>
-        {canOpenReview ? (
+        {isDraft ? (
+          <div className="confirm-box-draft-actions">
+            <button type="button" className="btn btn-ghost btn-sm" onClick={onDelete ?? undefined}>
+              삭제
+            </button>
+            <button type="button" className="btn btn-ghost btn-sm" onClick={onEditDraft ?? undefined}>
+              수정
+            </button>
+            <button type="button" className="btn btn-primary btn-sm" onClick={onSubmitDraft ?? undefined}>
+              제출
+            </button>
+          </div>
+        ) : canOpenReview ? (
           <button type="button" className="btn btn-primary btn-sm" onClick={() => setExpanded((v) => !v)}>
             검토
           </button>
         ) : canResubmit ? (
-          <button type="button" className="btn btn-primary btn-sm" onClick={onResubmit ?? undefined}>
-            재제출
-          </button>
+          <div className="confirm-box-draft-actions">
+            <button type="button" className="btn btn-ghost btn-sm" onClick={onDelete ?? undefined}>
+              업무 폐기
+            </button>
+            <button type="button" className="btn btn-primary btn-sm" onClick={onResubmit ?? undefined}>
+              재승인 요청
+            </button>
+          </div>
         ) : (
           <span className="confirm-box-noop">–</span>
         )}
@@ -236,31 +285,47 @@ function RequestCard({
   );
 }
 
-// 탭은 "승인" / "미승인"(대기+수정요청 전부) 두 개로 단순화한다 — 팀장이
-// 당장 봐야 할 건 "끝난 것"과 "아직 손이 가야 하는 것"의 구분이지, 대기와
-// 수정요청을 따로 들여다볼 일은 적다는 판단. 위 현황판 4칸(전체·대기·
-// 컨펌·수정요청)은 세부 숫자를 그대로 보여주려고 남겨둔다.
-type StatusFilter = "approved" | "unapproved";
+// 담당자(작성자) 화면은 4단계 파이프라인을 그대로 탭으로 보여준다: 작성한
+// 초안(draft, 본인만 보임) -> 제출한 건(미승인=pending) -> 반려(needs_fix,
+// 재승인 요청 또는 폐기 선택) -> 승인완료(approved). 팀장 화면은 초안을
+// 볼 수 없으니(제출 전이라 애초에 목록에 없음) 3개 탭만 쓴다.
+type StatusFilter = "draft" | "unapproved" | "needs_fix" | "approved";
 
-const FILTER_TABS: { key: StatusFilter; label: string }[] = [
-  { key: "approved", label: "승인" },
+const REQUESTER_TABS: { key: StatusFilter; label: string }[] = [
+  { key: "draft", label: "초안" },
   { key: "unapproved", label: "미승인" },
+  { key: "needs_fix", label: "반려" },
+  { key: "approved", label: "승인완료" },
+];
+const REVIEWER_TABS: { key: StatusFilter; label: string }[] = [
+  { key: "unapproved", label: "미승인" },
+  { key: "needs_fix", label: "반려" },
+  { key: "approved", label: "승인완료" },
 ];
 
-function StatusDashboard({ requests, filter, onFilterChange }: {
+function matchesFilter(request: ConfirmRequest, filter: StatusFilter): boolean {
+  if (filter === "unapproved") return request.status === "pending";
+  return request.status === filter;
+}
+
+function StatusDashboard({ requests, filter, onFilterChange, tabs }: {
   requests: ConfirmRequest[];
   filter: StatusFilter;
   onFilterChange: (next: StatusFilter) => void;
+  tabs: { key: StatusFilter; label: string }[];
 }) {
+  const submitted = requests.filter((r) => r.status !== "draft");
   const counts = {
-    all: requests.length,
-    pending: requests.filter((r) => r.status === "pending").length,
-    approved: requests.filter((r) => r.status === "approved").length,
-    needs_fix: requests.filter((r) => r.status === "needs_fix").length,
+    all: submitted.length,
+    pending: submitted.filter((r) => r.status === "pending").length,
+    approved: submitted.filter((r) => r.status === "approved").length,
+    needs_fix: submitted.filter((r) => r.status === "needs_fix").length,
   };
   const tabCounts: Record<StatusFilter, number> = {
+    draft: requests.filter((r) => r.status === "draft").length,
+    unapproved: counts.pending,
+    needs_fix: counts.needs_fix,
     approved: counts.approved,
-    unapproved: counts.pending + counts.needs_fix,
   };
   return (
     <div className="confirm-dashboard">
@@ -283,7 +348,7 @@ function StatusDashboard({ requests, filter, onFilterChange }: {
         </div>
       </div>
       <div className="confirm-tabs">
-        {FILTER_TABS.map((tab) => (
+        {tabs.map((tab) => (
           <button
             key={tab.key}
             type="button"
@@ -310,6 +375,8 @@ export function ConfirmPage() {
   const [formError, setFormError] = useState<string | null>(null);
   const [filter, setFilter] = useState<StatusFilter>("unapproved");
 
+  const tabs = isReviewer ? REVIEWER_TABS : REQUESTER_TABS;
+
   async function load() {
     setLoading(true);
     try {
@@ -331,16 +398,14 @@ export function ConfirmPage() {
     setForm(emptyForm(user?.default_job_type ?? "planner"));
   }
 
+  function startEditDraft(request: ConfirmRequest) {
+    setFormError(null);
+    setForm(requestToForm(request, "edit-draft"));
+  }
+
   function startResubmit(request: ConfirmRequest) {
     setFormError(null);
-    setForm({
-      id: request.id,
-      job_type: request.job_type,
-      task_name: request.task_name,
-      task_url: request.task_url ?? "",
-      file_path: request.file_path ?? "",
-      memo: request.memo ?? "",
-    });
+    setForm(requestToForm(request, "resubmit"));
   }
 
   async function handleSubmitForm() {
@@ -359,18 +424,30 @@ export function ConfirmPage() {
       job_type: form.job_type,
     };
     try {
-      if (form.id) {
+      if (form.mode === "resubmit" && form.id) {
         await api.resubmitConfirmRequest(form.id, body);
+      } else if (form.mode === "edit-draft" && form.id) {
+        await api.updateConfirmDraft(form.id, body);
       } else {
         await api.createConfirmRequest(body);
       }
       setForm(null);
       await load();
     } catch (err) {
-      setFormError(err instanceof ApiError ? err.message : "제출에 실패했습니다.");
+      setFormError(err instanceof ApiError ? err.message : "저장에 실패했습니다.");
     } finally {
       setSubmitting(false);
     }
+  }
+
+  async function handleSubmitDraft(id: number) {
+    await api.submitConfirmRequest(id);
+    await load();
+  }
+
+  async function handleDelete(id: number) {
+    await api.deleteConfirmRequest(id);
+    await load();
   }
 
   function handleReviewed(updated: ConfirmRequest) {
@@ -386,12 +463,14 @@ export function ConfirmPage() {
     );
   }
 
+  const filtered = requests.filter((r) => matchesFilter(r, filter));
+
   return (
     <div className="confirm-page">
       <div className="confirm-head">
         <div>
           <h1>컨펌 요청</h1>
-          <p>{isReviewer ? "팀원이 등록한 요청을 검토하고 승인하거나 수정요청을 남기세요." : "작업물을 등록하고 팀장의 검토 결과를 확인하세요."}</p>
+          <p>{isReviewer ? "팀원이 제출한 요청을 검토하고 승인하거나 반려하세요." : "작업물을 작성해 임시저장하고, 준비되면 제출해 팀장의 검토를 받으세요."}</p>
         </div>
         {!isReviewer && !form && (
           <button type="button" className="btn btn-primary" onClick={startNewRequest}>
@@ -411,25 +490,22 @@ export function ConfirmPage() {
         />
       )}
 
-      {!loading && <StatusDashboard requests={requests} filter={filter} onFilterChange={setFilter} />}
+      {!loading && <StatusDashboard requests={requests} filter={filter} onFilterChange={setFilter} tabs={tabs} />}
 
       <div className="confirm-section">
         <div className="confirm-section-head">
           <h2>{isReviewer ? "전체 컨펌 요청" : "내 요청 현황"}</h2>
-          <span className="confirm-section-count">
-            전체 {requests.filter((r) => (filter === "approved" ? r.status === "approved" : r.status !== "approved")).length}건
-          </span>
+          <span className="confirm-section-count">전체 {filtered.length}건</span>
         </div>
         {loading ? (
           <div className="confirm-empty">불러오는 중...</div>
         ) : requests.length === 0 ? (
           <div className="confirm-empty">아직 등록된 요청이 없습니다.</div>
-        ) : requests.filter((r) => (filter === "approved" ? r.status === "approved" : r.status !== "approved")).length === 0 ? (
+        ) : filtered.length === 0 ? (
           <div className="confirm-empty">해당하는 요청이 없습니다.</div>
         ) : (
           <div className="confirm-box-grid">
-            {requests
-              .filter((r) => (filter === "approved" ? r.status === "approved" : r.status !== "approved"))
+            {filtered
               .map((request, i, arr) => (
                 <RequestCard
                   key={request.id}
@@ -437,7 +513,18 @@ export function ConfirmPage() {
                   request={request}
                   canReview={isReviewer}
                   onReviewed={handleReviewed}
+                  onEditDraft={
+                    !isReviewer && request.status === "draft" ? () => startEditDraft(request) : null
+                  }
                   onResubmit={!isReviewer && request.requester_id === user?.id ? () => startResubmit(request) : null}
+                  onSubmitDraft={
+                    !isReviewer && request.status === "draft" ? () => handleSubmitDraft(request.id) : null
+                  }
+                  onDelete={
+                    !isReviewer && (request.status === "draft" || request.status === "needs_fix")
+                      ? () => handleDelete(request.id)
+                      : null
+                  }
                 />
               ))}
           </div>

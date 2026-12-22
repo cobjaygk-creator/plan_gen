@@ -8,7 +8,7 @@ export interface User {
 }
 
 export type ConfirmJobType = "planner" | "designer";
-export type ConfirmStatus = "pending" | "approved" | "needs_fix";
+export type ConfirmStatus = "draft" | "pending" | "approved" | "needs_fix";
 
 export interface ConfirmReview {
   action: "approved" | "needs_fix";

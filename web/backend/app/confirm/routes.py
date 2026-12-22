@@ -76,6 +76,8 @@ def _notify_reviewer(db: Session, request: ConfirmRequest, requester: User) -> N
 def create_request(
     body: ConfirmRequestCreate, db: Session = Depends(get_db), user: User = Depends(get_current_user),
 ):
+    """항상 임시저장(draft)으로 만든다 — 팀장에게는 보이지 않고, 담당자가
+    별도로 제출(submit)해야 비로소 pending이 돼 검토 대상이 된다."""
     _require_url_or_path(body)
     request = ConfirmRequest(
         requester_id=user.id,
@@ -84,12 +86,82 @@ def create_request(
         task_url=body.task_url,
         file_path=body.file_path,
         memo=body.memo,
+        status=ConfirmStatus.DRAFT.value,
     )
     db.add(request)
     db.commit()
     db.refresh(request)
+    return _serialize(request, user)
+
+
+@router.patch("/{request_id}")
+def update_draft(
+    request_id: int, body: ConfirmRequestCreate,
+    db: Session = Depends(get_db), user: User = Depends(get_current_user),
+):
+    """임시저장 상태인 내용을 수정한다 — 제출 전까지는 몇 번이든 고칠 수
+    있다."""
+    request = db.get(ConfirmRequest, request_id)
+    if request is None:
+        raise HTTPException(status.HTTP_404_NOT_FOUND, "요청을 찾을 수 없습니다.")
+    if request.requester_id != user.id:
+        raise HTTPException(status.HTTP_403_FORBIDDEN, "본인 요청만 수정할 수 있습니다.")
+    if request.status != ConfirmStatus.DRAFT.value:
+        raise HTTPException(status.HTTP_409_CONFLICT, "임시저장 상태인 건만 수정할 수 있습니다.")
+
+    _require_url_or_path(body)
+    request.task_name = body.task_name
+    request.task_url = body.task_url
+    request.file_path = body.file_path
+    request.memo = body.memo
+    if body.job_type:
+        request.job_type = body.job_type.value
+    db.commit()
+    db.refresh(request)
+    return _serialize(request, user)
+
+
+@router.post("/{request_id}/submit")
+def submit_draft(
+    request_id: int, db: Session = Depends(get_db), user: User = Depends(get_current_user),
+):
+    """임시저장 건을 팀장에게 제출한다 — 이 시점부터 비로소 대기(pending)
+    상태가 돼 검토 대상이 되고, 팀장 알림 메일 대상이 된다."""
+    request = db.get(ConfirmRequest, request_id)
+    if request is None:
+        raise HTTPException(status.HTTP_404_NOT_FOUND, "요청을 찾을 수 없습니다.")
+    if request.requester_id != user.id:
+        raise HTTPException(status.HTTP_403_FORBIDDEN, "본인 요청만 제출할 수 있습니다.")
+    if request.status != ConfirmStatus.DRAFT.value:
+        raise HTTPException(status.HTTP_409_CONFLICT, "임시저장 상태인 건만 제출할 수 있습니다.")
+
+    request.status = ConfirmStatus.PENDING.value
+    request.notified_at = None
+    db.commit()
+    db.refresh(request)
     _notify_reviewer(db, request, user)
     return _serialize(request, user)
+
+
+@router.delete("/{request_id}", status_code=status.HTTP_204_NO_CONTENT)
+def delete_request(
+    request_id: int, db: Session = Depends(get_db), user: User = Depends(get_current_user),
+):
+    """임시저장 또는 반려(수정요청) 상태인 건을 완전히 폐기한다. 이미
+    제출돼 팀장이 보고 있는(pending) 건이나 승인된 건은 폐기할 수 없다."""
+    request = db.get(ConfirmRequest, request_id)
+    if request is None:
+        raise HTTPException(status.HTTP_404_NOT_FOUND, "요청을 찾을 수 없습니다.")
+    if request.requester_id != user.id:
+        raise HTTPException(status.HTTP_403_FORBIDDEN, "본인 요청만 삭제할 수 있습니다.")
+    if request.status not in (ConfirmStatus.DRAFT.value, ConfirmStatus.NEEDS_FIX.value):
+        raise HTTPException(status.HTTP_409_CONFLICT, "임시저장 또는 반려 상태인 건만 삭제할 수 있습니다.")
+
+    for review in list(request.reviews):
+        db.delete(review)
+    db.delete(request)
+    db.commit()
+    return None
 
 
 @router.get("/mine")
@@ -103,8 +175,11 @@ def list_mine(db: Session = Depends(get_db), user: User = Depends(get_current_us
 
 @router.get("")
 def list_all(db: Session = Depends(get_db), _reviewer: User = Depends(require_reviewer)):
+    """임시저장(draft) 건은 아직 제출 전이라 팀장에게 보이면 안 된다."""
     requests = db.scalars(
-        select(ConfirmRequest).order_by(ConfirmRequest.created_at.desc())
+        select(ConfirmRequest)
+        .where(ConfirmRequest.status != ConfirmStatus.DRAFT.value)
+        .order_by(ConfirmRequest.created_at.desc())
     ).all()
     requesters = {u.id: u for u in db.query(User).all()}
     return [_serialize(r, requesters[r.requester_id]) for r in requests]

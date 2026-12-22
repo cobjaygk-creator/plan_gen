@@ -435,6 +435,13 @@
 .confirm-badge-status.pending { background: var(--cf-pending-bg); color: var(--cf-pending-fg); }
 .confirm-badge-status.approved { background: var(--cf-approved-bg); color: var(--cf-approved-fg); }
 .confirm-badge-status.needs_fix { background: var(--cf-revision-bg); color: var(--cf-revision-fg); }
+.confirm-badge-status.draft { background: var(--surface-sunken); color: var(--ink-muted); }
+
+.confirm-box-draft-actions {
+  display: flex;
+  gap: 6px;
+  align-items: center;
+}
 
 .confirm-empty {
   color: var(--ink-faint);

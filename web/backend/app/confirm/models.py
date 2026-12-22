@@ -1,9 +1,11 @@
 """컨펌(검토요청) 시스템 데이터 모델.
 
-흐름: 담당자가 등록(pending) -> 팀장/마스터가 검토(approved 또는
-needs_fix) -> needs_fix면 담당자가 재작업 후 같은 건을 재제출해 다시
-pending으로 돌아간다(새 건을 만들지 않는다 — 한 업무에 대한 이력이 한
-곳에 모이도록).
+흐름: 담당자가 작성해 임시저장(draft, 본인만 보임) -> 제출하면 팀장에게
+보이는 대기 상태(pending) -> 팀장/마스터가 검토(approved 또는
+needs_fix) -> needs_fix(반려)면 담당자가 재작업 후 같은 건을 재제출해
+다시 pending으로 돌아간다(새 건을 만들지 않는다 — 한 업무에 대한 이력이
+한 곳에 모이도록). draft와 needs_fix 상태는 담당자가 직접 폐기(삭제)할
+수도 있다.
 
 notified_at은 "이 pending 상태에 대해 팀장에게 이미 메일을 보냈는지"를
 표시한다 — 등록/재제출 시점에 null로 돌아가고, 즉시발송이든 11시 종합
@@ -28,6 +30,7 @@ class ConfirmJobType(str, enum.Enum):
 
 
 class ConfirmStatus(str, enum.Enum):
+    DRAFT = "draft"
     PENDING = "pending"
     APPROVED = "approved"
     NEEDS_FIX = "needs_fix"

@@ -84,6 +84,13 @@ export const api = {
   createConfirmRequest: (body: {
     task_name: string; task_url?: string; file_path?: string; memo?: string; job_type?: ConfirmJobType;
   }) => request<ConfirmRequest>("/confirm-requests", { method: "POST", body: JSON.stringify(body) }),
+  updateConfirmDraft: (id: number, body: {
+    task_name: string; task_url?: string; file_path?: string; memo?: string; job_type?: ConfirmJobType;
+  }) => request<ConfirmRequest>(`/confirm-requests/${id}`, { method: "PATCH", body: JSON.stringify(body) }),
+  submitConfirmRequest: (id: number) =>
+    request<ConfirmRequest>(`/confirm-requests/${id}/submit`, { method: "POST" }),
+  deleteConfirmRequest: (id: number) =>
+    request<void>(`/confirm-requests/${id}`, { method: "DELETE" }),
   listMyConfirmRequests: () => request<ConfirmRequest[]>("/confirm-requests/mine"),
   listAllConfirmRequests: () => request<ConfirmRequest[]>("/confirm-requests"),
   reviewConfirmRequest: (id: number, action: "approved" | "needs_fix", comment?: string) =>
