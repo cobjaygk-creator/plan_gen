@@ -1,6 +1,6 @@
 """컨펌(검토요청) 시스템 — 등록/재제출/검토 흐름과 권한, 11~16시 즉시발송
-게이트를 검증한다. 실제 메일 발송은 RESEND_API_KEY 미설정이라 항상
-no-op(로그만 남김)이라 MailError 걱정 없이 그대로 호출된다."""
+게이트를 검증한다. 실제 메일 발송은 GMAIL_SMTP_USER/GMAIL_SMTP_APP_PASSWORD
+미설정이라 항상 no-op(로그만 남김)이라 MailError 걱정 없이 그대로 호출된다."""
 from datetime import datetime, timedelta, timezone
 
 from app.confirm.scheduler import is_within_immediate_notify_window

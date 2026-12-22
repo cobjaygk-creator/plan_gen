@@ -34,10 +34,15 @@ SESSION_SECRET_KEY = os.environ.get("SESSION_SECRET_KEY", "dev-only-insecure-sec
 SESSION_COOKIE_NAME = "plan_gen_session"
 SESSION_MAX_AGE_SECONDS = 60 * 60 * 24 * 7  # 7 days
 
-# 가입 메일 인증(Resend) — RESEND_API_KEY가 없으면 mail.py가 실제 발송 대신
-# 링크를 로그로만 남긴다(로컬 개발용 안전한 기본값, 다른 설정들과 같은 원칙).
-RESEND_API_KEY = os.environ.get("RESEND_API_KEY", "")
-MAIL_FROM = os.environ.get("MAIL_FROM", "onboarding@resend.dev")
+# 가입 메일 인증 / 컨펌 알림 — 개인 Gmail 계정의 SMTP(앱 비밀번호)로 보낸다.
+# 회사 메일(Microsoft 365)은 관리자 권한이 없어 SMTP/Graph API를 열 수 없고,
+# Resend 등 외부 발송 서비스는 도메인 인증 없이는 임의 수신자에게 보낼 수
+# 없어 막혔다(2026-12 확인) — 둘 다 불가능해 개인 Gmail SMTP로 대체했다.
+# GMAIL_SMTP_USER/GMAIL_SMTP_APP_PASSWORD가 없으면(로컬 개발 기본값) 실제
+# 발송 대신 링크를 로그로만 남긴다(다른 설정들과 같은 원칙).
+GMAIL_SMTP_USER = os.environ.get("GMAIL_SMTP_USER", "")
+GMAIL_SMTP_APP_PASSWORD = os.environ.get("GMAIL_SMTP_APP_PASSWORD", "")
+MAIL_FROM = os.environ.get("MAIL_FROM", GMAIL_SMTP_USER)
 
 # 테스트 기간에는 실제 수신자 대신 이 주소로만 보내고, 원래 수신자가 누구였는지
 # 제목/본문에 표시한다 — 여러 명에게 실제로 다 보낼 수 없을 때 한 사람이 전부

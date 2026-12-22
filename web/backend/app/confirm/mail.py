@@ -6,29 +6,22 @@
   쪽 책임).
 * 팀장 -> 담당자(검토 완료): 시간 제한 없이 항상 즉시.
 
-RESEND_API_KEY 미설정 시 로그만 남기는 건 mail.py와 같은 원칙."""
+실제 전송(개인 Gmail SMTP)과 GMAIL_SMTP_* 미설정 시 로그만 남기는 건
+mail_sender.py가 맡는다."""
 import logging
 
-import httpx
-
-from ..config import MAIL_FROM, MAIL_TEST_REDIRECT_TO, RESEND_API_KEY
+from ..config import MAIL_TEST_REDIRECT_TO
+from ..mail_sender import MailError, send_email
 from .models import ConfirmRequest
 
 logger = logging.getLogger(__name__)
 
-_RESEND_URL = "https://api.resend.com/emails"
-
 _JOB_TYPE_LABELS = {"planner": "기획", "designer": "디자인"}
 
-
-class MailError(Exception):
-    pass
+__all__ = ["MailError", "send_new_request_mail", "send_digest_mail", "send_review_result_mail"]
 
 
 def _send(to_email: str, subject: str, html: str) -> None:
-    if not RESEND_API_KEY:
-        logger.warning("RESEND_API_KEY 미설정 — 실제 발송 대신 로그만 남김: %s / %s", to_email, subject)
-        return
     send_to = to_email
     if MAIL_TEST_REDIRECT_TO:
         # 테스트 기간: 실제 수신자 대신 한 주소로 몰아 보내고, 원래 수신자를
@@ -36,17 +29,7 @@ def _send(to_email: str, subject: str, html: str) -> None:
         subject = f"[대상: {to_email}] {subject}"
         html = f"<p><b>[테스트 발송 — 원래 수신자: {to_email}]</b></p>{html}"
         send_to = MAIL_TEST_REDIRECT_TO
-    try:
-        response = httpx.post(
-            _RESEND_URL,
-            headers={"Authorization": f"Bearer {RESEND_API_KEY}"},
-            json={"from": MAIL_FROM, "to": [send_to], "subject": subject, "html": html},
-            timeout=10,
-        )
-        response.raise_for_status()
-    except httpx.HTTPError as error:
-        logger.exception("컨펌 메일 발송 실패: %s / %s", to_email, subject)
-        raise MailError(f"메일 발송 실패: {error}") from error
+    send_email(send_to, subject, html)
 
 
 def _request_row(request: ConfirmRequest, requester_name: str) -> str:
