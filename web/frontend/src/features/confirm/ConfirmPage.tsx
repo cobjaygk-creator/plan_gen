@@ -164,7 +164,7 @@ function RequestCard({
   const lastReview = request.reviews.length > 0 ? request.reviews[request.reviews.length - 1] : null;
 
   return (
-    <div className="confirm-box">
+    <div className={`confirm-box ${request.job_type}`}>
       <div className="confirm-box-head">
         <div className="confirm-box-chips">
           <span className={`confirm-badge-status ${request.status}`}>{STATUS_LABEL[request.status]}</span>

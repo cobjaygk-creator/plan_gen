@@ -18,6 +18,8 @@
   --cf-plan-fg: #1d4ed8;
   --cf-design-bg: #fdf2f8;
   --cf-design-fg: #be185d;
+  --cf-box-planner-bg: #eff6ff;
+  --cf-box-designer-bg: #fefce8;
 }
 
 @media (prefers-color-scheme: dark) {
@@ -32,6 +34,8 @@
     --cf-plan-fg: var(--accent);
     --cf-design-bg: #3a2230;
     --cf-design-fg: #ec9cb7;
+    --cf-box-planner-bg: color-mix(in srgb, var(--accent) 10%, var(--surface));
+    --cf-box-designer-bg: color-mix(in srgb, var(--warning) 12%, var(--surface));
   }
 }
 :root[data-theme="dark"] .confirm-page {
@@ -45,6 +49,8 @@
   --cf-plan-fg: var(--accent);
   --cf-design-bg: #3a2230;
   --cf-design-fg: #ec9cb7;
+  --cf-box-planner-bg: color-mix(in srgb, var(--accent) 10%, var(--surface));
+  --cf-box-designer-bg: color-mix(in srgb, var(--warning) 12%, var(--surface));
 }
 
 .confirm-page .btn-sm {
@@ -258,6 +264,9 @@
   border-radius: var(--radius);
   padding: var(--sp-4);
 }
+
+.confirm-box.planner { background: var(--cf-box-planner-bg); }
+.confirm-box.designer { background: var(--cf-box-designer-bg); }
 
 .confirm-box-head {
   display: flex;
