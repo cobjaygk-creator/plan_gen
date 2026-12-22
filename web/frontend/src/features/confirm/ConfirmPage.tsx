@@ -116,7 +116,11 @@ function RequestForm({
   );
 }
 
-function RequestRow({
+function initial(name: string): string {
+  return name.trim().slice(0, 1) || "?";
+}
+
+function RequestCard({
   index, request, canReview, onReviewed, onResubmit,
 }: {
   index: number;
@@ -155,83 +159,80 @@ function RequestRow({
     }
   }
 
-  const hasExtra = request.reviews.length > 0 || expanded;
+  const canOpenReview = canReview && request.status === "pending";
+  const canResubmit = Boolean(onResubmit) && request.status === "needs_fix";
+  const lastReview = request.reviews.length > 0 ? request.reviews[request.reviews.length - 1] : null;
 
   return (
-    <>
-      <tr className="confirm-table-row">
-        <td className="confirm-table-num">{index}</td>
-        <td>
+    <div className="confirm-box">
+      <div className="confirm-box-head">
+        <div className="confirm-box-chips">
           <span className={`confirm-badge-status ${request.status}`}>{STATUS_LABEL[request.status]}</span>
-        </td>
-        <td>
           <span className={`confirm-badge-type ${request.job_type}`}>{JOB_TYPE_LABEL[request.job_type]}</span>
-        </td>
-        <td className="confirm-table-title">{request.task_name}</td>
-        <td className="confirm-table-meta">{request.requester_name}</td>
-        <td className="confirm-table-meta">{formatDateTime(request.created_at)}</td>
-        <td>
-          <div className="confirm-item-links">
-            {request.task_url && (
-              <a className="confirm-link-chip" href={request.task_url} target="_blank" rel="noreferrer">
-                업무 바로가기 ↗
-              </a>
-            )}
-            {request.file_path && (
-              <button type="button" className="confirm-link-chip" onClick={() => copyPath(request.file_path!)}>
-                {copied ? "경로 복사됨" : "경로 복사"}
-              </button>
-            )}
-          </div>
-        </td>
-        <td className="confirm-table-actions">
-          {canReview && request.status === "pending" && (
-            <button type="button" className="btn btn-ghost btn-sm" onClick={() => setExpanded((v) => !v)}>
-              검토
+        </div>
+        <span className="confirm-box-num">#{index}</span>
+      </div>
+      <p className="confirm-box-title">{request.task_name}</p>
+      <div className="confirm-box-meta">
+        <span className="confirm-box-author">
+          <span className="confirm-box-avatar">{initial(request.requester_name)}</span>
+          {request.requester_name}
+        </span>
+        <span className="confirm-box-date">{formatDateTime(request.created_at)}</span>
+      </div>
+      <div className="confirm-box-divider" />
+      <div className="confirm-box-actions">
+        <div className="confirm-box-links">
+          {request.task_url && (
+            <a className="btn btn-ghost btn-sm" href={request.task_url} target="_blank" rel="noreferrer">
+              업무 바로가기 ↗
+            </a>
+          )}
+          {request.file_path && (
+            <button type="button" className="btn btn-ghost btn-sm" onClick={() => copyPath(request.file_path!)}>
+              {copied ? "경로 복사됨" : "경로 복사"}
             </button>
           )}
-          {onResubmit && request.status === "needs_fix" && (
-            <button type="button" className="btn btn-ghost btn-sm" onClick={onResubmit}>
-              재제출
-            </button>
-          )}
-        </td>
-      </tr>
-      {hasExtra && (
-        <tr className="confirm-table-extra-row">
-          <td colSpan={8}>
-            {request.reviews.length > 0 && (
-              <ul className="confirm-review-list">
-                {request.reviews.map((review, idx) => (
-                  <li key={idx}>
-                    {formatDateTime(review.created_at)} · {STATUS_LABEL[review.action === "approved" ? "approved" : "needs_fix"]}
-                    {review.comment ? ` — ${review.comment}` : ""}
-                  </li>
-                ))}
-              </ul>
-            )}
-            {expanded && (
-              <div className="confirm-review-panel">
-                <textarea
-                  placeholder="수정이 필요하면 코멘트를 입력하세요"
-                  value={comment}
-                  onChange={(e) => setComment(e.target.value)}
-                />
-                {error && <div className="error-text">{error}</div>}
-                <div className="confirm-review-panel-actions">
-                  <button type="button" className="btn btn-ghost btn-sm" disabled={busy} onClick={() => act("needs_fix")}>
-                    수정요청
-                  </button>
-                  <button type="button" className="btn btn-primary btn-sm" disabled={busy} onClick={() => act("approved")}>
-                    승인
-                  </button>
-                </div>
-              </div>
-            )}
-          </td>
-        </tr>
+        </div>
+        {canOpenReview ? (
+          <button type="button" className="btn btn-primary btn-sm" onClick={() => setExpanded((v) => !v)}>
+            검토
+          </button>
+        ) : canResubmit ? (
+          <button type="button" className="btn btn-primary btn-sm" onClick={onResubmit ?? undefined}>
+            재제출
+          </button>
+        ) : (
+          <span className="confirm-box-noop">–</span>
+        )}
+      </div>
+      {lastReview && (
+        <div className={`confirm-box-log ${lastReview.action}`}>
+          <p className="confirm-box-log-time">{formatDateTime(lastReview.created_at)}</p>
+          <p className="confirm-box-log-message">
+            {lastReview.comment || (lastReview.action === "approved" ? "승인했어요." : "수정이 필요합니다.")}
+          </p>
+        </div>
       )}
-    </>
+      {expanded && (
+        <div className="confirm-review-panel">
+          <textarea
+            placeholder="수정이 필요하면 코멘트를 입력하세요"
+            value={comment}
+            onChange={(e) => setComment(e.target.value)}
+          />
+          {error && <div className="error-text">{error}</div>}
+          <div className="confirm-review-panel-actions">
+            <button type="button" className="btn btn-ghost btn-sm" disabled={busy} onClick={() => act("needs_fix")}>
+              수정요청
+            </button>
+            <button type="button" className="btn btn-primary btn-sm" disabled={busy} onClick={() => act("approved")}>
+              승인
+            </button>
+          </div>
+        </div>
+      )}
+    </div>
   );
 }
 
@@ -263,7 +264,7 @@ function StatusDashboard({ requests, filter, onFilterChange }: {
   };
   return (
     <div className="confirm-dashboard">
-      <div className="confirm-stat-row">
+      <div className="confirm-stat-panel">
         <div className="confirm-stat">
           <span className="confirm-stat-value">{counts.all}</span>
           <span className="confirm-stat-label">전체 건수</span>
@@ -412,10 +413,10 @@ export function ConfirmPage() {
 
       {!loading && <StatusDashboard requests={requests} filter={filter} onFilterChange={setFilter} />}
 
-      <div className="confirm-card confirm-table-card">
-        <div className="confirm-table-toolbar">
+      <div className="confirm-section">
+        <div className="confirm-section-head">
           <h2>{isReviewer ? "전체 컨펌 요청" : "내 요청 현황"}</h2>
-          <span className="confirm-table-count">
+          <span className="confirm-section-count">
             전체 {requests.filter((r) => (filter === "approved" ? r.status === "approved" : r.status !== "approved")).length}건
           </span>
         </div>
@@ -426,35 +427,19 @@ export function ConfirmPage() {
         ) : requests.filter((r) => (filter === "approved" ? r.status === "approved" : r.status !== "approved")).length === 0 ? (
           <div className="confirm-empty">해당하는 요청이 없습니다.</div>
         ) : (
-          <div className="confirm-table-scroll">
-            <table className="confirm-table">
-              <thead>
-                <tr>
-                  <th>번호</th>
-                  <th>상태</th>
-                  <th>구분</th>
-                  <th>업무명</th>
-                  <th>작성자</th>
-                  <th>등록일</th>
-                  <th>바로가기</th>
-                  <th>관리</th>
-                </tr>
-              </thead>
-              <tbody>
-                {requests
-                  .filter((r) => (filter === "approved" ? r.status === "approved" : r.status !== "approved"))
-                  .map((request, i, arr) => (
-                    <RequestRow
-                      key={request.id}
-                      index={arr.length - i}
-                      request={request}
-                      canReview={isReviewer}
-                      onReviewed={handleReviewed}
-                      onResubmit={!isReviewer && request.requester_id === user?.id ? () => startResubmit(request) : null}
-                    />
-                  ))}
-              </tbody>
-            </table>
+          <div className="confirm-box-grid">
+            {requests
+              .filter((r) => (filter === "approved" ? r.status === "approved" : r.status !== "approved"))
+              .map((request, i, arr) => (
+                <RequestCard
+                  key={request.id}
+                  index={arr.length - i}
+                  request={request}
+                  canReview={isReviewer}
+                  onReviewed={handleReviewed}
+                  onResubmit={!isReviewer && request.requester_id === user?.id ? () => startResubmit(request) : null}
+                />
+              ))}
           </div>
         )}
       </div>

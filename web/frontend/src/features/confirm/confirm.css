@@ -1,9 +1,50 @@
 .confirm-page {
-  max-width: 1080px;
+  max-width: 1200px;
   margin: 0 auto;
   display: flex;
   flex-direction: column;
   gap: var(--sp-5);
+
+  /* 컨펌 요청 박스형 디자인 핸드오프 스펙(2026-12-22)의 색상 토큰 —
+     이 페이지 안에서만 쓰고, 다크모드는 아래 media 쿼리에서 앱 공통
+     다크 톤으로 재정의한다(스펙 자체는 라이트 전용으로 작성됨). */
+  --cf-pending-bg: #fffbeb;
+  --cf-pending-fg: #b45309;
+  --cf-approved-bg: #ecfdf5;
+  --cf-approved-fg: #047857;
+  --cf-revision-bg: #fef2f2;
+  --cf-revision-fg: #b91c1c;
+  --cf-plan-bg: #eff6ff;
+  --cf-plan-fg: #1d4ed8;
+  --cf-design-bg: #fdf2f8;
+  --cf-design-fg: #be185d;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) .confirm-page {
+    --cf-pending-bg: color-mix(in srgb, var(--warning) 22%, transparent);
+    --cf-pending-fg: var(--warning);
+    --cf-approved-bg: color-mix(in srgb, var(--success) 22%, transparent);
+    --cf-approved-fg: var(--success);
+    --cf-revision-bg: color-mix(in srgb, var(--danger) 22%, transparent);
+    --cf-revision-fg: var(--danger);
+    --cf-plan-bg: var(--accent-soft);
+    --cf-plan-fg: var(--accent);
+    --cf-design-bg: #3a2230;
+    --cf-design-fg: #ec9cb7;
+  }
+}
+:root[data-theme="dark"] .confirm-page {
+  --cf-pending-bg: color-mix(in srgb, var(--warning) 22%, transparent);
+  --cf-pending-fg: var(--warning);
+  --cf-approved-bg: color-mix(in srgb, var(--success) 22%, transparent);
+  --cf-approved-fg: var(--success);
+  --cf-revision-bg: color-mix(in srgb, var(--danger) 22%, transparent);
+  --cf-revision-fg: var(--danger);
+  --cf-plan-bg: var(--accent-soft);
+  --cf-plan-fg: var(--accent);
+  --cf-design-bg: #3a2230;
+  --cf-design-fg: #ec9cb7;
 }
 
 .confirm-page .btn-sm {
@@ -78,55 +119,44 @@
   box-shadow: 0 0 0 3px var(--accent-soft);
 }
 
-/* ---------------- 현황판 ---------------- */
+/* ---------------- 현황판: 단일 패널 + 세로 구분선 ---------------- */
 .confirm-dashboard {
   display: flex;
   flex-direction: column;
   gap: var(--sp-3);
 }
 
-.confirm-stat-row {
+.confirm-stat-panel {
   display: grid;
   grid-template-columns: repeat(4, 1fr);
-  gap: var(--sp-3);
-}
-
-.confirm-stat {
-  position: relative;
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
   background: var(--surface);
   border: 1px solid var(--border);
   border-radius: var(--radius);
+}
+
+.confirm-stat {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
   padding: var(--sp-4);
-  padding-left: calc(var(--sp-4) + 4px);
-  overflow: hidden;
+  border-left: 1px solid var(--border);
 }
 
-.confirm-stat::before {
-  content: "";
-  position: absolute;
-  inset: 0 auto 0 0;
-  width: 4px;
-  background: var(--border-strong);
+.confirm-stat:first-child {
+  border-left: none;
 }
-
-.confirm-stat.pending::before { background: var(--warning); }
-.confirm-stat.approved::before { background: var(--success); }
-.confirm-stat.needs_fix::before { background: var(--danger); }
 
 .confirm-stat-value {
-  font-size: 26px;
+  font-size: 28px;
   font-weight: 700;
   color: var(--ink);
   font-variant-numeric: tabular-nums;
   line-height: 1.2;
 }
 
-.confirm-stat.pending .confirm-stat-value { color: var(--warning); }
-.confirm-stat.approved .confirm-stat-value { color: var(--success); }
-.confirm-stat.needs_fix .confirm-stat-value { color: var(--danger); }
+.confirm-stat.pending .confirm-stat-value { color: var(--cf-pending-fg); }
+.confirm-stat.approved .confirm-stat-value { color: var(--cf-approved-fg); }
+.confirm-stat.needs_fix .confirm-stat-value { color: var(--cf-revision-fg); }
 
 .confirm-stat-label {
   font-size: var(--fs-meta);
@@ -175,107 +205,182 @@
 }
 
 .confirm-tab.active .confirm-tab-count {
-  background: var(--accent-soft);
+  background: var(--surface);
   color: var(--accent);
+  box-shadow: 0 0 0 1px var(--accent-soft) inset;
 }
 
-/* ---------------- 요청 목록(테이블) ---------------- */
-.confirm-table-card {
-  padding: var(--sp-4) var(--sp-5) var(--sp-5);
+/* ---------------- 섹션 헤더 ---------------- */
+.confirm-section {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-3);
 }
 
-.confirm-table-toolbar {
+.confirm-section-head {
   display: flex;
   align-items: baseline;
   justify-content: space-between;
   gap: var(--sp-3);
-  margin-bottom: var(--sp-3);
 }
 
-.confirm-table-toolbar h2 {
+.confirm-section-head h2 {
   margin: 0;
   font-size: var(--fs-title);
   font-weight: 700;
 }
 
-.confirm-table-count {
+.confirm-section-count {
   font-size: var(--fs-meta);
   color: var(--ink-muted);
   font-variant-numeric: tabular-nums;
 }
 
-.confirm-table-scroll {
-  overflow-x: auto;
+/* ---------------- 박스(카드) 그리드 ---------------- */
+.confirm-box-grid {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: var(--sp-4);
 }
 
-.confirm-table {
-  width: 100%;
-  border-collapse: collapse;
-  font-size: 13.5px;
+@media (max-width: 1023px) {
+  .confirm-box-grid {
+    grid-template-columns: 1fr;
+  }
 }
 
-.confirm-table th,
-.confirm-table td {
-  white-space: nowrap;
-}
-
-.confirm-table-title {
-  white-space: normal !important;
-}
-
-.confirm-table thead th {
-  text-align: left;
-  font-size: var(--fs-meta);
-  font-weight: 600;
-  color: var(--ink-muted);
-  padding: 8px 10px;
-  border-bottom: 1px solid var(--border-strong);
-  background: var(--surface-sunken);
-}
-
-.confirm-table tbody td {
-  padding: 10px;
-  border-bottom: 1px solid var(--border);
-  color: var(--ink);
-  vertical-align: middle;
-}
-
-.confirm-table-row:hover {
-  background: var(--surface-sunken);
-}
-
-.confirm-table-num {
-  color: var(--ink-faint);
-  font-variant-numeric: tabular-nums;
-  width: 1%;
-}
-
-.confirm-table-title {
-  font-weight: 600;
-  white-space: normal;
-  min-width: 180px;
-}
-
-.confirm-table-meta {
-  color: var(--ink-muted);
-}
-
-.confirm-table-actions {
+.confirm-box {
   display: flex;
+  flex-direction: column;
+  gap: var(--sp-2);
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: var(--sp-4);
+}
+
+.confirm-box-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--sp-2);
+}
+
+.confirm-box-chips {
+  display: flex;
+  align-items: center;
   gap: 6px;
 }
 
-.confirm-table-extra-row td {
+.confirm-box-num {
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--ink-faint);
+}
+
+.confirm-box-title {
+  margin: 0;
+  font-size: 16px;
+  font-weight: 700;
+  line-height: 1.4;
+  color: var(--ink);
+}
+
+.confirm-box-meta {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--sp-2);
+  font-size: var(--fs-meta);
+  color: var(--ink-muted);
+}
+
+.confirm-box-author {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+}
+
+.confirm-box-avatar {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+  background: var(--accent-soft);
+  color: var(--accent);
+  font-size: 11px;
+  font-weight: 700;
+  flex-shrink: 0;
+}
+
+.confirm-box-date {
+  flex-shrink: 0;
+  font-variant-numeric: tabular-nums;
+}
+
+.confirm-box-divider {
+  height: 1px;
+  background: var(--border);
+  margin: 2px 0;
+}
+
+.confirm-box-actions {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--sp-2);
+}
+
+.confirm-box-links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.confirm-box-noop {
+  color: var(--ink-faint);
+  font-size: 13px;
+  padding: 5px 10px;
+}
+
+.confirm-box-log {
+  border-radius: 10px;
+  padding: var(--sp-2) var(--sp-3);
   background: var(--surface-sunken);
-  padding: var(--sp-3) var(--sp-4);
-  white-space: normal;
+}
+
+.confirm-box-log.needs_fix {
+  background: var(--cf-revision-bg);
+}
+
+.confirm-box-log-time {
+  margin: 0;
+  font-size: 11px;
+  color: var(--ink-faint);
+}
+
+.confirm-box-log.needs_fix .confirm-box-log-time {
+  color: var(--cf-revision-fg);
+  opacity: 0.8;
+}
+
+.confirm-box-log-message {
+  margin: 2px 0 0;
+  font-size: 13px;
+  color: var(--ink-muted);
+}
+
+.confirm-box-log.needs_fix .confirm-box-log-message {
+  color: var(--cf-revision-fg);
 }
 
 .confirm-review-panel {
   display: flex;
   flex-direction: column;
   gap: var(--sp-2);
-  margin-top: var(--sp-2);
 }
 
 .confirm-review-panel textarea {
@@ -301,86 +406,30 @@
   justify-content: flex-end;
 }
 
-.confirm-item-links {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 6px;
-}
-
-.confirm-link-chip {
-  display: inline-flex;
-  align-items: center;
-  font-size: 12px;
-  font-weight: 600;
-  color: var(--accent);
-  background: var(--accent-soft);
-  border: none;
-  border-radius: 6px;
-  padding: 4px 9px;
-  cursor: pointer;
-  text-decoration: none;
-  font-family: var(--font);
-}
-
-.confirm-link-chip:hover {
-  filter: brightness(0.96);
-}
-
 .confirm-badge-type {
   font-size: 11px;
   font-weight: 700;
-  width: 42px;
-  text-align: center;
-  padding: 4px 0;
+  padding: 4px 8px;
   border-radius: 6px;
   flex-shrink: 0;
 }
-.confirm-badge-type.planner { background: var(--accent-soft); color: var(--accent); }
-.confirm-badge-type.designer { background: #fbeaf0; color: #a1365a; }
-
-@media (prefers-color-scheme: dark) {
-  :root:not([data-theme="light"]) .confirm-badge-type.designer { background: #3a2230; color: #ec9cb7; }
-}
-:root[data-theme="dark"] .confirm-badge-type.designer { background: #3a2230; color: #ec9cb7; }
+.confirm-badge-type.planner { background: var(--cf-plan-bg); color: var(--cf-plan-fg); }
+.confirm-badge-type.designer { background: var(--cf-design-bg); color: var(--cf-design-fg); }
 
 .confirm-badge-status {
   font-size: 12px;
-  font-weight: 600;
+  font-weight: 700;
   padding: 4px 10px;
   border-radius: 999px;
   flex-shrink: 0;
 }
-.confirm-badge-status.pending { background: color-mix(in srgb, var(--warning) 16%, transparent); color: var(--warning); }
-.confirm-badge-status.approved { background: color-mix(in srgb, var(--success) 16%, transparent); color: var(--success); }
-.confirm-badge-status.needs_fix { background: color-mix(in srgb, var(--danger) 16%, transparent); color: var(--danger); }
+.confirm-badge-status.pending { background: var(--cf-pending-bg); color: var(--cf-pending-fg); }
+.confirm-badge-status.approved { background: var(--cf-approved-bg); color: var(--cf-approved-fg); }
+.confirm-badge-status.needs_fix { background: var(--cf-revision-bg); color: var(--cf-revision-fg); }
 
 .confirm-empty {
   color: var(--ink-faint);
   font-size: var(--fs-body);
   padding: var(--sp-6) 0;
   text-align: center;
-}
-
-.confirm-review-list {
-  margin: var(--sp-2) 0 0;
-  padding-left: 0;
-  list-style: none;
-  font-size: 12.5px;
-  color: var(--ink-muted);
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
-}
-
-.confirm-detail-fields {
-  width: 100%;
-  font-size: 13px;
-  margin-bottom: var(--sp-3);
-}
-.confirm-detail-fields td {
-  padding: 4px 0;
-}
-.confirm-detail-fields td:first-child {
-  color: var(--ink-muted);
-  width: 70px;
 }
