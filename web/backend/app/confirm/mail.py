@@ -10,7 +10,7 @@
 mail_sender.py가 맡는다."""
 import logging
 
-from ..config import MAIL_TEST_REDIRECT_TO
+from ..config import APP_BASE_URL, MAIL_TEST_REDIRECT_TO
 from ..mail_sender import MailError, send_email
 from .models import ConfirmRequest
 
@@ -18,7 +18,20 @@ logger = logging.getLogger(__name__)
 
 _JOB_TYPE_LABELS = {"planner": "기획", "designer": "디자인"}
 
+# ConfirmPage.tsx의 StatusFilter 탭 키와 맞춰 "바로가기" 링크가 정확한
+# 탭으로 열리게 한다.
+_TAB_FOR_STATUS = {"pending": "unapproved", "needs_fix": "needs_fix", "approved": "approved"}
+
 __all__ = ["MailError", "send_new_request_mail", "send_digest_mail", "send_review_result_mail"]
+
+
+def _confirm_link_button(tab: str) -> str:
+    url = f"{APP_BASE_URL}/confirm?tab={tab}"
+    return (
+        f'<p><a href="{url}" '
+        'style="display:inline-block;padding:10px 18px;background:#2563eb;color:#fff;'
+        'text-decoration:none;border-radius:6px;font-weight:bold;">바로가기</a></p>'
+    )
 
 
 def _send(to_email: str, subject: str, html: str) -> None:
@@ -47,8 +60,9 @@ def send_new_request_mail(reviewer_email: str, request: ConfirmRequest, requeste
     html = (
         "<p>새 컨펌 요청이 등록됐습니다.</p>"
         f"<ul>{_request_row(request, requester_name)}</ul>"
+        f"{_confirm_link_button(_TAB_FOR_STATUS['pending'])}"
     )
-    _send(reviewer_email, "[컨펌 요청] 새 요청이 등록됐습니다", html)
+    _send(reviewer_email, f"[컨펌] 등록 - {request.task_name}", html)
 
 
 def send_digest_mail(reviewer_email: str, requests: list[tuple[ConfirmRequest, str]]) -> None:
@@ -56,17 +70,21 @@ def send_digest_mail(reviewer_email: str, requests: list[tuple[ConfirmRequest, s
     if not requests:
         return
     rows = "".join(_request_row(r, name) for r, name in requests)
-    html = f"<p>어제 16시 이후 등록된 컨펌 요청 {len(requests)}건입니다.</p><ul>{rows}</ul>"
-    _send(reviewer_email, f"[컨펌 요청] 대기 중인 요청 {len(requests)}건", html)
+    html = (
+        f"<p>어제 16시 이후 등록된 컨펌 요청 {len(requests)}건입니다.</p><ul>{rows}</ul>"
+        f"{_confirm_link_button(_TAB_FOR_STATUS['pending'])}"
+    )
+    _send(reviewer_email, f"[컨펌] 등록 - {len(requests)}건", html)
 
 
 def send_review_result_mail(requester_email: str, request: ConfirmRequest, comment: str | None) -> None:
     """팀장이 승인/수정요청을 누른 직후 담당자에게 항상 즉시 보내는 메일."""
     if request.status == "approved":
         html = f"<p><b>{request.task_name}</b> 요청이 승인되었습니다.</p>"
-        subject = f"[컨펌 완료] {request.task_name}"
+        subject = f"[컨펌] 완료 - {request.task_name}"
     else:
         comment_html = f"<p>코멘트: {comment}</p>" if comment else ""
         html = f"<p><b>{request.task_name}</b> 요청에 수정이 필요합니다.</p>{comment_html}"
-        subject = f"[수정요청] {request.task_name}"
+        subject = f"[컨펌] 수정요청 - {request.task_name}"
+    html += _confirm_link_button(_TAB_FOR_STATUS[request.status])
     _send(requester_email, subject, html)

@@ -49,6 +49,11 @@ MAIL_FROM = os.environ.get("MAIL_FROM", GMAIL_SMTP_USER)
 # 확인하기 위한 용도. 비워두면(기본값) 평소대로 실제 수신자에게 보낸다.
 MAIL_TEST_REDIRECT_TO = os.environ.get("MAIL_TEST_REDIRECT_TO", "")
 
+# 메일 본문의 "바로가기" 링크를 조립할 때 쓰는 프런트엔드 주소. 메일 발송은
+# (digest처럼) HTTP 요청 맥락 없이 백그라운드에서도 일어나 request.base_url을
+# 쓸 수 없어 별도 환경변수로 둔다.
+APP_BASE_URL = os.environ.get("APP_BASE_URL", "http://localhost:8000").rstrip("/")
+
 # 자율 가입을 허용할 메일 도메인 — 그 외 도메인은 /auth/register가 거부한다.
 SIGNUP_EMAIL_DOMAIN = os.environ.get("SIGNUP_EMAIL_DOMAIN", "actoz.com")
 

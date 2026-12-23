@@ -193,8 +193,13 @@ def review_request(
     request = db.get(ConfirmRequest, request_id)
     if request is None:
         raise HTTPException(status.HTTP_404_NOT_FOUND, "요청을 찾을 수 없습니다.")
-    if request.status != ConfirmStatus.PENDING.value:
+    if request.status not in (ConfirmStatus.PENDING.value, ConfirmStatus.NEEDS_FIX.value):
         raise HTTPException(status.HTTP_409_CONFLICT, "이미 처리된 요청입니다.")
+    if request.status == ConfirmStatus.NEEDS_FIX.value and body.action != ConfirmReviewAction.APPROVED:
+        # 수정요청 상태에서 팀장이 할 수 있는 건 승인완료뿐이다(다시
+        # 수정요청하는 건 의미가 없다) — 재검토가 필요하면 /revert로
+        # 미승인으로 되돌린 뒤 다시 검토해야 한다.
+        raise HTTPException(status.HTTP_409_CONFLICT, "수정요청 상태인 건은 승인만 할 수 있습니다.")
     if body.action == ConfirmReviewAction.NEEDS_FIX and not body.comment:
         raise HTTPException(status.HTTP_400_BAD_REQUEST, "수정요청에는 코멘트가 필요합니다.")
 
@@ -212,6 +217,27 @@ def review_request(
     except MailError:
         pass  # 검토 자체는 이미 반영됐다 — 메일 실패로 되돌리지 않는다
 
+    return _serialize(request, requester)
+
+
+@router.post("/{request_id}/revert")
+def revert_needs_fix(
+    request_id: int, db: Session = Depends(get_db), _reviewer: User = Depends(require_reviewer),
+):
+    """팀장이 자신이 내린 수정요청 처리를 취소하고 다시 미승인(대기)
+    상태로 되돌린다. 담당자에게 이미 알림이 간 건이라 재알림은 보내지
+    않는다."""
+    request = db.get(ConfirmRequest, request_id)
+    if request is None:
+        raise HTTPException(status.HTTP_404_NOT_FOUND, "요청을 찾을 수 없습니다.")
+    if request.status != ConfirmStatus.NEEDS_FIX.value:
+        raise HTTPException(status.HTTP_409_CONFLICT, "수정요청 상태인 건만 취소할 수 있습니다.")
+
+    request.status = ConfirmStatus.PENDING.value
+    db.commit()
+    db.refresh(request)
+
+    requester = db.get(User, request.requester_id)
     return _serialize(request, requester)
 
 

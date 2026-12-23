@@ -100,4 +100,6 @@ export const api = {
   resubmitConfirmRequest: (id: number, body: {
     task_name: string; task_url?: string; file_path?: string; memo?: string; job_type?: ConfirmJobType;
   }) => request<ConfirmRequest>(`/confirm-requests/${id}/resubmit`, { method: "POST", body: JSON.stringify(body) }),
+  revertConfirmRequest: (id: number) =>
+    request<ConfirmRequest>(`/confirm-requests/${id}/revert`, { method: "POST" }),
 };

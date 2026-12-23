@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState, type FormEvent } from "react";
+import { useSearchParams } from "react-router-dom";
 import { useAuth } from "../../auth/AuthContext";
 import { api, ApiError } from "../../api/client";
 import type { ConfirmJobType, ConfirmRequest, ConfirmStatus } from "../../api/types";
@@ -196,9 +197,36 @@ function RequestCard({
     }
   }
 
+  async function approveFromNeedsFix() {
+    setBusy(true);
+    setError(null);
+    try {
+      const updated = await api.reviewConfirmRequest(request.id, "approved");
+      onReviewed(updated);
+    } catch (err) {
+      setError(err instanceof ApiError ? err.message : "처리에 실패했습니다.");
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function revertToPending() {
+    setBusy(true);
+    setError(null);
+    try {
+      const updated = await api.revertConfirmRequest(request.id);
+      onReviewed(updated);
+    } catch (err) {
+      setError(err instanceof ApiError ? err.message : "처리에 실패했습니다.");
+    } finally {
+      setBusy(false);
+    }
+  }
+
   const isDraft = request.status === "draft";
   const canOpenReview = canReview && request.status === "pending";
   const canResubmit = Boolean(onResubmit) && request.status === "needs_fix";
+  const canReviewerActOnNeedsFix = canReview && request.status === "needs_fix";
   const lastReview = request.reviews.length > 0 ? request.reviews[request.reviews.length - 1] : null;
 
   return (
@@ -257,6 +285,15 @@ function RequestCard({
               재승인 요청
             </button>
           </div>
+        ) : canReviewerActOnNeedsFix ? (
+          <div className="confirm-box-draft-actions">
+            <button type="button" className="btn btn-ghost btn-sm" onClick={revertToPending} disabled={busy}>
+              수정취소
+            </button>
+            <button type="button" className="btn btn-primary btn-sm" onClick={approveFromNeedsFix} disabled={busy}>
+              승인완료
+            </button>
+          </div>
         ) : (
           <span className="confirm-box-noop">–</span>
         )}
@@ -267,6 +304,7 @@ function RequestCard({
           <p className="confirm-box-log-message">{lastReview.comment}</p>
         </div>
       )}
+      {!expanded && error && <div className="error-text">{error}</div>}
       {expanded && (
         <div className="confirm-review-panel">
           <textarea
@@ -294,6 +332,12 @@ function RequestCard({
 // 재승인 요청 또는 폐기 선택) -> 승인완료(approved). 팀장 화면은 초안을
 // 볼 수 없으니(제출 전이라 애초에 목록에 없음) 3개 탭만 쓴다.
 type StatusFilter = "draft" | "unapproved" | "needs_fix" | "approved";
+
+const VALID_FILTERS: readonly string[] = ["draft", "unapproved", "needs_fix", "approved"];
+
+function isStatusFilter(value: string | null): value is StatusFilter {
+  return value !== null && VALID_FILTERS.includes(value);
+}
 
 const REQUESTER_TABS: { key: StatusFilter; label: string }[] = [
   { key: "draft", label: "초안" },
@@ -372,12 +416,17 @@ export function ConfirmPage() {
   const { user, loading: authLoading } = useAuth();
   const isReviewer = user?.role === "reviewer";
 
+  const [searchParams] = useSearchParams();
+  const initialTabParam = searchParams.get("tab");
+
   const [requests, setRequests] = useState<ConfirmRequest[]>([]);
   const [loading, setLoading] = useState(true);
   const [form, setForm] = useState<FormState | null>(null);
   const [submitting, setSubmitting] = useState(false);
   const [formError, setFormError] = useState<string | null>(null);
-  const [filter, setFilter] = useState<StatusFilter>("unapproved");
+  const [filter, setFilter] = useState<StatusFilter>(
+    isStatusFilter(initialTabParam) ? initialTabParam : "unapproved",
+  );
 
   const tabs = isReviewer ? REVIEWER_TABS : REQUESTER_TABS;
 
