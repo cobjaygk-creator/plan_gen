@@ -317,6 +317,14 @@ def resubmit_request(
         request.job_type = body.job_type.value
     request.status = ConfirmStatus.PENDING.value
     request.notified_at = None
+    if body.memo:
+        # 재제출 시 단 메모는 request.memo를 덮어써 이전 내용이 사라지고,
+        # 팀장 쪽에는 그 코멘트를 볼 방법이 없었다 — 이력(reviews)에도
+        # 남겨 팀장이 "재요청하며 뭐라고 썼는지" 확인할 수 있게 한다.
+        # action="resubmitted"는 ConfirmReviewAction(팀장 전용 승인/반려
+        # 액션)과 별개의 값이라 /review 엔드포인트 입력으로는 들어올 수
+        # 없다 — 여기서만 직접 생성한다.
+        db.add(ConfirmReview(request_id=request.id, reviewer_id=user.id, action="resubmitted", comment=body.memo.strip()))
     db.commit()
     db.refresh(request)
     _notify_reviewer(db, request, user)

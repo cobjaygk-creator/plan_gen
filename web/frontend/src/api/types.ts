@@ -11,7 +11,9 @@ export type ConfirmJobType = "planner" | "designer";
 export type ConfirmStatus = "draft" | "pending" | "approved" | "needs_fix";
 
 export interface ConfirmReview {
-  action: "approved" | "needs_fix";
+  // "resubmitted"는 팀장의 판단이 아니라, 담당자가 반려 건을 재제출하며
+  // 남긴 코멘트 로그다.
+  action: "approved" | "needs_fix" | "resubmitted";
   comment: string | null;
   created_at: string;
   reverted: boolean;

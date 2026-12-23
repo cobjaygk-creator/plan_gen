@@ -167,14 +167,23 @@ function RequestForm({
 }
 
 const HISTORY_ACTION_LABEL: Record<ConfirmReview["action"], string> = {
-  approved: "컨펌완료", needs_fix: "수정요청",
+  approved: "컨펌완료", needs_fix: "수정요청", resubmitted: "재컨펌 요청",
 };
 
+type HistoryEntry =
+  | { kind: "submitted"; created_at: string; requester_name: string }
+  | { kind: "review"; review: ConfirmReview };
+
 function HistoryModal({ request, onClose }: { request: ConfirmRequest; onClose: () => void }) {
-  // "이 요청이 언제 시작돼 어떤 과정을 거쳤는지"를 처음부터 끝까지
-  // 시간순으로 보여준다 — reviews에는 등록(제출) 자체는 안 남기 때문에
-  // 맨 앞에 합성 항목으로 붙인다. request.reviews는 이미 created_at
-  // 오름차순이라 그대로 이어 붙이면 시간순이 된다.
+  // "이 요청이 언제 시작돼 어떤 과정을 거쳤는지"를 보여준다 — reviews에는
+  // 등록(제출) 자체는 안 남기 때문에 맨 앞에 합성 항목으로 붙이고, 최신
+  // 항목이 위로 오도록 전체를 역순으로 보여준다(request.reviews는
+  // created_at 오름차순이라 뒤집으면 최신순이 된다).
+  const entries: HistoryEntry[] = [
+    { kind: "submitted" as const, created_at: request.created_at, requester_name: request.requester_name },
+    ...request.reviews.map((review): HistoryEntry => ({ kind: "review", review })),
+  ].reverse();
+
   return (
     <div className="confirm-modal-overlay" onClick={onClose}>
       <div className="confirm-modal" onClick={(e) => e.stopPropagation()}>
@@ -185,26 +194,32 @@ function HistoryModal({ request, onClose }: { request: ConfirmRequest; onClose: 
           </button>
         </div>
         <div className="confirm-modal-body">
-          <div className="confirm-history-item submitted">
-            <div className="confirm-history-item-head">
-              <span className="confirm-history-action">컨펌요청이 되었습니다</span>
-              <span className="confirm-history-date">{formatDateTime(request.created_at)}</span>
-            </div>
-            <p className="confirm-history-reviewer">{request.requester_name}</p>
-          </div>
-          {request.reviews.map((review, i) => (
-            <div key={i} className={`confirm-history-item ${review.action}${review.reverted ? " reverted" : ""}`}>
-              <div className="confirm-history-item-head">
-                <span className="confirm-history-action">
-                  {HISTORY_ACTION_LABEL[review.action]}
-                  {review.reverted && <span className="confirm-history-reverted-tag">취소됨</span>}
-                </span>
-                <span className="confirm-history-date">{formatDateTime(review.created_at)}</span>
+          {entries.map((entry, i) =>
+            entry.kind === "submitted" ? (
+              <div key={i} className="confirm-history-item submitted">
+                <div className="confirm-history-item-head">
+                  <span className="confirm-history-action">컨펌요청이 되었습니다</span>
+                  <span className="confirm-history-date">{formatDateTime(entry.created_at)}</span>
+                </div>
+                <p className="confirm-history-reviewer">{entry.requester_name}</p>
               </div>
-              {review.reviewer_name && <p className="confirm-history-reviewer">{review.reviewer_name}</p>}
-              {review.comment && <p className="confirm-history-comment">{review.comment}</p>}
-            </div>
-          ))}
+            ) : (
+              <div
+                key={i}
+                className={`confirm-history-item ${entry.review.action}${entry.review.reverted ? " reverted" : ""}`}
+              >
+                <div className="confirm-history-item-head">
+                  <span className="confirm-history-action">
+                    {HISTORY_ACTION_LABEL[entry.review.action]}
+                    {entry.review.reverted && <span className="confirm-history-reverted-tag">취소됨</span>}
+                  </span>
+                  <span className="confirm-history-date">{formatDateTime(entry.review.created_at)}</span>
+                </div>
+                {entry.review.reviewer_name && <p className="confirm-history-reviewer">{entry.review.reviewer_name}</p>}
+                {entry.review.comment && <p className="confirm-history-comment">{entry.review.comment}</p>}
+              </div>
+            ),
+          )}
         </div>
       </div>
     </div>
@@ -327,7 +342,11 @@ function RequestCard({
   const canReviewerCancelApproval = canReview && request.status === "approved";
   // 취소(수정취소/컨펌취소)된 처리는 더 이상 "활성" 처리가 아니므로 날짜
   // 줄에는 반영하지 않는다 — 이력 팝업에서만 reverted=True로 계속 보인다.
-  const activeLastReview = [...request.reviews].reverse().find((r) => !r.reverted) ?? null;
+  // "재컨펌 요청"(resubmitted)은 팀장의 승인/반려 판단이 아니라 담당자가
+  // 재제출하며 남긴 코멘트 로그라 날짜 줄의 "컨펌완료/수정요청" 표시
+  // 대상에서는 제외한다 — 이력 팝업에서는 그대로 보인다.
+  const activeLastReview =
+    [...request.reviews].reverse().find((r) => !r.reverted && r.action !== "resubmitted") ?? null;
   const reviewLabel = activeLastReview?.action === "needs_fix" ? "수정요청" : "컨펌완료";
   // 등록(제출) 자체도 이력의 일부로 센다 — 팝업에는 항상 "컨펌요청이
   // 되었습니다" 항목이 먼저 들어가므로, 리뷰가 하나도 없어도 뱃지는 뜬다.

@@ -266,6 +266,37 @@ def test_resubmit_reuses_same_request_and_requires_ownership(client, make_user):
     assert res3.status_code == 409
 
 
+def test_resubmit_with_memo_logs_it_as_a_review_entry_visible_to_reviewer(client, make_user):
+    make_user(email="kim@team.com")
+    make_user(email="leader@team.com", role="reviewer")
+    _login(client, "kim@team.com")
+    created = _create_and_submit(client)
+    client.post("/auth/logout")
+
+    _login(client, "leader@team.com")
+    client.post(f"/confirm-requests/{created['id']}/review", json={"action": "needs_fix", "comment": "다시"})
+    client.post("/auth/logout")
+
+    _login(client, "kim@team.com")
+    res = client.post(
+        f"/confirm-requests/{created['id']}/resubmit",
+        json={"task_name": "배너2", "task_url": "https://y", "memo": "3페이지 추가 확인했습니다"},
+    )
+    assert res.status_code == 200, res.text
+    reviews = res.json()["reviews"]
+    assert reviews[-1]["action"] == "resubmitted"
+    assert reviews[-1]["comment"] == "3페이지 추가 확인했습니다"
+    client.post("/auth/logout")
+
+    # 팀장 쪽 목록 조회에서도 그대로 보여야 한다
+    _login(client, "leader@team.com")
+    res2 = client.get("/confirm-requests")
+    reviewer_view = next(r for r in res2.json() if r["id"] == created["id"])
+    assert reviewer_view["reviews"][-1]["action"] == "resubmitted"
+    assert reviewer_view["reviews"][-1]["comment"] == "3페이지 추가 확인했습니다"
+    assert reviewer_view["reviews"][-1]["reviewer_name"] == "테스트유저"
+
+
 def test_revert_allows_needs_fix_and_approved_and_keeps_history_as_reverted(client, make_user):
     make_user(email="kim@team.com")
     make_user(email="leader@team.com", role="reviewer")
