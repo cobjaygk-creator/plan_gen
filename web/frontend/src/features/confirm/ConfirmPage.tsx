@@ -163,10 +163,44 @@ function RequestCard({
   const [error, setError] = useState<string | null>(null);
   const [copied, setCopied] = useState(false);
 
+  function copyPathLegacy(path: string): boolean {
+    // navigator.clipboard는 https(또는 localhost)에서만 동작한다 — 운영
+    // 서버가 http라서 여기로 떨어진다. textarea+execCommand는 보안 컨텍스트
+    // 제약이 없는 구식 방식이라 http에서도 동작한다.
+    const textarea = document.createElement("textarea");
+    textarea.value = path;
+    textarea.style.position = "fixed";
+    textarea.style.opacity = "0";
+    document.body.appendChild(textarea);
+    textarea.focus();
+    textarea.select();
+    let ok = false;
+    try {
+      ok = document.execCommand("copy");
+    } catch {
+      ok = false;
+    }
+    document.body.removeChild(textarea);
+    return ok;
+  }
+
   async function copyPath(path: string) {
-    await navigator.clipboard.writeText(path);
-    setCopied(true);
-    setTimeout(() => setCopied(false), 1500);
+    try {
+      if (navigator.clipboard?.writeText) {
+        await navigator.clipboard.writeText(path);
+      } else if (!copyPathLegacy(path)) {
+        throw new Error("복사 실패");
+      }
+      setCopied(true);
+      setTimeout(() => setCopied(false), 1500);
+    } catch {
+      if (copyPathLegacy(path)) {
+        setCopied(true);
+        setTimeout(() => setCopied(false), 1500);
+      } else {
+        setError("경로 복사에 실패했습니다. 직접 선택해 복사해 주세요.");
+      }
+    }
   }
 
   function handleDelete() {
@@ -206,7 +240,8 @@ function RequestCard({
     }
   }
 
-  async function revertToPending() {
+  async function revertToPending(confirmMessage: string) {
+    if (!window.confirm(confirmMessage)) return;
     setBusy(true);
     setError(null);
     try {
@@ -286,7 +321,12 @@ function RequestCard({
           </div>
         ) : canReviewerActOnNeedsFix ? (
           <div className="confirm-box-draft-actions">
-            <button type="button" className="btn btn-ghost btn-sm" onClick={revertToPending} disabled={busy}>
+            <button
+              type="button"
+              className="btn btn-ghost btn-sm"
+              onClick={() => revertToPending("수정요청을 취소하고 컨펌대기로 되돌리시겠습니까?")}
+              disabled={busy}
+            >
               수정취소
             </button>
             <button type="button" className="btn btn-primary btn-sm" onClick={approveFromNeedsFix} disabled={busy}>
@@ -294,7 +334,12 @@ function RequestCard({
             </button>
           </div>
         ) : canReviewerCancelApproval ? (
-          <button type="button" className="btn btn-ghost btn-sm" onClick={revertToPending} disabled={busy}>
+          <button
+            type="button"
+            className="btn btn-ghost btn-sm"
+            onClick={() => revertToPending("컨펌완료를 취소하고 컨펌대기로 되돌리시겠습니까?")}
+            disabled={busy}
+          >
             컨펌취소
           </button>
         ) : (
@@ -579,7 +624,6 @@ export function ConfirmPage() {
 
       <div className="confirm-section">
         <div className="confirm-section-head">
-          <h2>{isReviewer ? "전체 컨펌 요청" : "내 요청 현황"}</h2>
           <span className="confirm-section-count">전체 {filtered.length}건</span>
         </div>
         {loading ? (

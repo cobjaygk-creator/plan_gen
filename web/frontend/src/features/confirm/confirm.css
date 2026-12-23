@@ -123,7 +123,7 @@
 .confirm-dashboard {
   display: flex;
   flex-direction: column;
-  gap: var(--sp-3);
+  gap: 40px;
 }
 
 .confirm-stat-panel {
@@ -223,14 +223,8 @@
 .confirm-section-head {
   display: flex;
   align-items: baseline;
-  justify-content: space-between;
+  justify-content: flex-end;
   gap: var(--sp-3);
-}
-
-.confirm-section-head h2 {
-  margin: 0;
-  font-size: var(--fs-title);
-  font-weight: 700;
 }
 
 .confirm-section-count {
