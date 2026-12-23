@@ -94,9 +94,14 @@ def create_request(
     """항상 임시저장(draft)으로 만든다 — 팀장에게는 보이지 않고, 담당자가
     별도로 제출(submit)해야 비로소 pending이 돼 검토 대상이 된다."""
     _require_url_or_path(body)
+    job_type = body.job_type.value if body.job_type else user.default_job_type
+    if not job_type:
+        # 요청에 job_type을 안 넘겼고 계정에 기본 직무도 없는 경우 — DB
+        # 컬럼이 NOT NULL이라 이대로 두면 500(IntegrityError)으로 떨어진다.
+        raise HTTPException(status.HTTP_400_BAD_REQUEST, "기획/디자인 구분을 선택해야 합니다.")
     request = ConfirmRequest(
         requester_id=user.id,
-        job_type=(body.job_type.value if body.job_type else user.default_job_type),
+        job_type=job_type,
         task_name=body.task_name,
         task_url=body.task_url,
         file_path=body.file_path,

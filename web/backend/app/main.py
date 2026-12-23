@@ -51,6 +51,11 @@ if "confirm_reviews" in inspect(engine).get_table_names():
     if "reverted" not in columns:
         with engine.begin() as connection:
             connection.execute(text("ALTER TABLE confirm_reviews ADD COLUMN reverted BOOLEAN DEFAULT 0"))
+if "confirm_requests" in inspect(engine).get_table_names():
+    columns = {column["name"] for column in inspect(engine).get_columns("confirm_requests")}
+    if "last_reminded_at" not in columns:
+        with engine.begin() as connection:
+            connection.execute(text("ALTER TABLE confirm_requests ADD COLUMN last_reminded_at DATETIME"))
 
 
 @asynccontextmanager

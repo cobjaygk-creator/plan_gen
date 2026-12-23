@@ -55,6 +55,11 @@ class ConfirmRequest(Base):
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=_utcnow)
     updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=_utcnow, onupdate=_utcnow)
     notified_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+    # 컨펌대기 상태로 오래(장기 미처리) 방치됐을 때 리마인드 메일을 몇 번
+    # 보냈는지가 아니라 "마지막으로 언제 리마인드했는지"만 기록한다 —
+    # 등록/재제출 시 notified_at처럼 null로 되돌리지 않고, 검토가 끝나면
+    # (status가 pending을 벗어나면) 더 이상 안 쓰이는 값이라 그대로 둬도 된다.
+    last_reminded_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
 
     reviews: Mapped[list["ConfirmReview"]] = relationship(
         back_populates="request", order_by="ConfirmReview.created_at",

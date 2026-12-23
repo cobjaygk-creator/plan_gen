@@ -24,7 +24,7 @@ _TAB_FOR_STATUS = {"pending": "unapproved", "needs_fix": "needs_fix", "approved"
 
 __all__ = [
     "MailError", "send_new_request_mail", "send_digest_mail", "send_review_result_mail",
-    "send_request_discarded_mail",
+    "send_request_discarded_mail", "send_overdue_reminder_mail",
 ]
 
 
@@ -91,6 +91,20 @@ def send_review_result_mail(requester_email: str, request: ConfirmRequest, comme
         subject = f"[컨펌] 수정요청 - {request.task_name}"
     html += _confirm_link_button(_TAB_FOR_STATUS[request.status])
     _send(requester_email, subject, html)
+
+
+def send_overdue_reminder_mail(reviewer_email: str, requests: list[tuple[ConfirmRequest, str]]) -> None:
+    """컨펌대기 상태로 오래(기본 48시간 이상) 방치된 건들을 모아 알리는
+    리마인드 메일 — 종합 발송(등록 직후 안내)과 달리 "며칠째 그대로
+    대기 중"이라는 걸 다시 환기시키는 목적이라 문구를 다르게 쓴다."""
+    if not requests:
+        return
+    rows = "".join(_request_row(r, name) for r, name in requests)
+    html = (
+        f"<p>컨펌대기 상태로 오래 처리되지 않은 요청 {len(requests)}건입니다. 확인 부탁드립니다.</p><ul>{rows}</ul>"
+        f"{_confirm_link_button(_TAB_FOR_STATUS['pending'])}"
+    )
+    _send(reviewer_email, f"[컨펌] 장기 미처리 알림 - {len(requests)}건", html)
 
 
 def send_request_discarded_mail(reviewer_email: str, task_name: str, requester_name: str) -> None:

@@ -406,3 +406,92 @@ def test_discard_needs_fix_request_notifies_the_reviewer_who_rejected_it(client,
     res = client.delete(f"/confirm-requests/{created['id']}")
     assert res.status_code == 204
     assert sent == [("leader@team.com", "배너", "테스트유저")]
+
+
+def _make_pending_request(db_factory, *, created_at, notified_at, last_reminded_at=None):
+    db = db_factory()
+    try:
+        request = ConfirmRequest(
+            requester_id=1, job_type="planner", task_name="배너", task_url="https://x",
+            status=ConfirmStatus.PENDING.value,
+            created_at=created_at, notified_at=notified_at, last_reminded_at=last_reminded_at,
+        )
+        db.add(request)
+        db.commit()
+        return request.id
+    finally:
+        db.close()
+
+
+def test_overdue_reminder_sends_for_request_pending_over_48h_with_no_prior_reminder(
+    make_user, db_factory, monkeypatch,
+):
+    make_user(email="kim@team.com")
+    make_user(email="leader@team.com", role="reviewer")
+    old_created_at = datetime.now(timezone.utc) - timedelta(hours=49)
+    request_id = _make_pending_request(
+        db_factory, created_at=old_created_at, notified_at=old_created_at,
+    )
+
+    sent: list[tuple[str, int]] = []
+
+    def _capture(reviewer_email, items):
+        sent.append((reviewer_email, len(items)))
+
+    monkeypatch.setattr(confirm_scheduler, "send_overdue_reminder_mail", _capture)
+    monkeypatch.setattr(confirm_scheduler, "SessionLocal", db_factory)
+    confirm_scheduler._run_overdue_reminder_once()
+
+    assert sent == [("leader@team.com", 1)]
+    db = db_factory()
+    try:
+        assert db.get(ConfirmRequest, request_id).last_reminded_at is not None
+    finally:
+        db.close()
+
+
+def test_overdue_reminder_skips_recently_created_or_recently_reminded_requests(
+    make_user, db_factory, monkeypatch,
+):
+    make_user(email="kim@team.com")
+    make_user(email="leader@team.com", role="reviewer")
+    now = datetime.now(timezone.utc)
+    # 아직 48시간이 안 지난 건
+    _make_pending_request(db_factory, created_at=now - timedelta(hours=1), notified_at=now - timedelta(hours=1))
+    # 48시간은 지났지만 12시간 전에 이미 리마인드를 보낸 건
+    _make_pending_request(
+        db_factory, created_at=now - timedelta(hours=72),
+        notified_at=now - timedelta(hours=72), last_reminded_at=now - timedelta(hours=12),
+    )
+
+    sent: list[tuple[str, int]] = []
+    monkeypatch.setattr(
+        confirm_scheduler, "send_overdue_reminder_mail",
+        lambda reviewer_email, items: sent.append((reviewer_email, len(items))),
+    )
+    monkeypatch.setattr(confirm_scheduler, "SessionLocal", db_factory)
+    confirm_scheduler._run_overdue_reminder_once()
+
+    assert sent == []
+
+
+def test_overdue_reminder_keeps_last_reminded_at_null_when_all_reviewers_fail(
+    make_user, db_factory, monkeypatch,
+):
+    make_user(email="kim@team.com")
+    make_user(email="leader@team.com", role="reviewer")
+    old_created_at = datetime.now(timezone.utc) - timedelta(hours=49)
+    request_id = _make_pending_request(db_factory, created_at=old_created_at, notified_at=old_created_at)
+
+    def _always_fail(*_args, **_kwargs):
+        raise MailError("smtp down")
+
+    monkeypatch.setattr(confirm_scheduler, "send_overdue_reminder_mail", _always_fail)
+    monkeypatch.setattr(confirm_scheduler, "SessionLocal", db_factory)
+    confirm_scheduler._run_overdue_reminder_once()
+
+    db = db_factory()
+    try:
+        assert db.get(ConfirmRequest, request_id).last_reminded_at is None
+    finally:
+        db.close()
