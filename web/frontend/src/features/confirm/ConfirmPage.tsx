@@ -46,10 +46,21 @@ interface FormState {
   task_url: string;
   file_path: string;
   memo: string;
+  // 팀장이 이 건을 반려하며 남긴 코멘트 — 재제출 폼에서만 참고용으로
+  // 읽기 전용 표시한다. 폼 제출 바디에는 포함되지 않는다.
+  reviewComment: string | null;
+}
+
+function lastActiveNeedsFixComment(request: ConfirmRequest): string | null {
+  const last = [...request.reviews].reverse().find((r) => !r.reverted);
+  return last && last.action === "needs_fix" ? last.comment : null;
 }
 
 function emptyForm(defaultJobType: ConfirmJobType): FormState {
-  return { mode: "create", id: null, job_type: defaultJobType, task_name: "", task_url: "", file_path: "", memo: "" };
+  return {
+    mode: "create", id: null, job_type: defaultJobType, task_name: "", task_url: "", file_path: "",
+    memo: "", reviewComment: null,
+  };
 }
 
 function requestToForm(request: ConfirmRequest, mode: FormMode): FormState {
@@ -60,7 +71,11 @@ function requestToForm(request: ConfirmRequest, mode: FormMode): FormState {
     task_name: request.task_name,
     task_url: request.task_url ?? "",
     file_path: request.file_path ?? "",
-    memo: request.memo ?? "",
+    // 재제출(resubmit)은 반려 사유를 반영해 다시 작업한 뒤 올리는 것이라
+    // 이전 메모를 그대로 들고 오면 안 지운 채 섞여 버린다 — 새로 쓰게
+    // 비운다. 초안 수정(edit-draft)은 그대로 이어서 고치는 거라 유지.
+    memo: mode === "resubmit" ? "" : request.memo ?? "",
+    reviewComment: mode === "resubmit" ? lastActiveNeedsFixComment(request) : null,
   };
 }
 
@@ -89,6 +104,12 @@ function RequestForm({
   return (
     <form className="confirm-card" onSubmit={handleSubmit}>
       <h2>{FORM_TITLE[form.mode]}</h2>
+      {form.reviewComment && (
+        <div className="confirm-review-comment-box">
+          <span className="confirm-review-comment-label">팀장 수정요청 코멘트</span>
+          <p>{form.reviewComment}</p>
+        </div>
+      )}
       <div className="confirm-field">
         <label>구분</label>
         <select value={form.job_type} onChange={(e) => onChange({ ...form, job_type: e.target.value as ConfirmJobType })}>
@@ -149,8 +170,11 @@ const HISTORY_ACTION_LABEL: Record<ConfirmReview["action"], string> = {
   approved: "컨펌완료", needs_fix: "수정요청",
 };
 
-function HistoryModal({ reviews, onClose }: { reviews: ConfirmReview[]; onClose: () => void }) {
-  const ordered = [...reviews].reverse();
+function HistoryModal({ request, onClose }: { request: ConfirmRequest; onClose: () => void }) {
+  // "이 요청이 언제 시작돼 어떤 과정을 거쳤는지"를 처음부터 끝까지
+  // 시간순으로 보여준다 — reviews에는 등록(제출) 자체는 안 남기 때문에
+  // 맨 앞에 합성 항목으로 붙인다. request.reviews는 이미 created_at
+  // 오름차순이라 그대로 이어 붙이면 시간순이 된다.
   return (
     <div className="confirm-modal-overlay" onClick={onClose}>
       <div className="confirm-modal" onClick={(e) => e.stopPropagation()}>
@@ -161,23 +185,26 @@ function HistoryModal({ reviews, onClose }: { reviews: ConfirmReview[]; onClose:
           </button>
         </div>
         <div className="confirm-modal-body">
-          {ordered.length === 0 ? (
-            <p className="confirm-empty">아직 처리 이력이 없습니다.</p>
-          ) : (
-            ordered.map((review, i) => (
-              <div key={i} className={`confirm-history-item ${review.action}${review.reverted ? " reverted" : ""}`}>
-                <div className="confirm-history-item-head">
-                  <span className="confirm-history-action">
-                    {HISTORY_ACTION_LABEL[review.action]}
-                    {review.reverted && <span className="confirm-history-reverted-tag">취소됨</span>}
-                  </span>
-                  <span className="confirm-history-date">{formatDateTime(review.created_at)}</span>
-                </div>
-                {review.reviewer_name && <p className="confirm-history-reviewer">{review.reviewer_name}</p>}
-                {review.comment && <p className="confirm-history-comment">{review.comment}</p>}
+          <div className="confirm-history-item submitted">
+            <div className="confirm-history-item-head">
+              <span className="confirm-history-action">컨펌요청이 되었습니다</span>
+              <span className="confirm-history-date">{formatDateTime(request.created_at)}</span>
+            </div>
+            <p className="confirm-history-reviewer">{request.requester_name}</p>
+          </div>
+          {request.reviews.map((review, i) => (
+            <div key={i} className={`confirm-history-item ${review.action}${review.reverted ? " reverted" : ""}`}>
+              <div className="confirm-history-item-head">
+                <span className="confirm-history-action">
+                  {HISTORY_ACTION_LABEL[review.action]}
+                  {review.reverted && <span className="confirm-history-reverted-tag">취소됨</span>}
+                </span>
+                <span className="confirm-history-date">{formatDateTime(review.created_at)}</span>
               </div>
-            ))
-          )}
+              {review.reviewer_name && <p className="confirm-history-reviewer">{review.reviewer_name}</p>}
+              {review.comment && <p className="confirm-history-comment">{review.comment}</p>}
+            </div>
+          ))}
         </div>
       </div>
     </div>
@@ -185,9 +212,8 @@ function HistoryModal({ reviews, onClose }: { reviews: ConfirmReview[]; onClose:
 }
 
 function RequestCard({
-  index, request, canReview, onReviewed, onEditDraft, onResubmit, onSubmitDraft, onDelete,
+  request, canReview, onReviewed, onEditDraft, onResubmit, onSubmitDraft, onDelete,
 }: {
-  index: number;
   request: ConfirmRequest;
   canReview: boolean;
   onReviewed: (updated: ConfirmRequest) => void;
@@ -303,7 +329,9 @@ function RequestCard({
   // 줄에는 반영하지 않는다 — 이력 팝업에서만 reverted=True로 계속 보인다.
   const activeLastReview = [...request.reviews].reverse().find((r) => !r.reverted) ?? null;
   const reviewLabel = activeLastReview?.action === "needs_fix" ? "수정요청" : "컨펌완료";
-  const historyCount = request.reviews.length;
+  // 등록(제출) 자체도 이력의 일부로 센다 — 팝업에는 항상 "컨펌요청이
+  // 되었습니다" 항목이 먼저 들어가므로, 리뷰가 하나도 없어도 뱃지는 뜬다.
+  const historyCount = request.reviews.length + 1;
 
   return (
     <div className={`confirm-box ${request.job_type}`}>
@@ -314,17 +342,14 @@ function RequestCard({
           <span className="confirm-box-author-name">{request.requester_name}</span>
         </div>
         <div className="confirm-box-head-right">
-          {historyCount > 0 && (
-            <button
-              type="button"
-              className="confirm-history-badge"
-              onClick={() => setShowHistory(true)}
-              title="처리 이력 보기"
-            >
-              이력 {historyCount}
-            </button>
-          )}
-          <span className="confirm-box-num">이슈 {index}</span>
+          <button
+            type="button"
+            className="confirm-history-badge"
+            onClick={() => setShowHistory(true)}
+            title="처리 이력 보기"
+          >
+            이력 {historyCount}
+          </button>
         </div>
       </div>
       <p className="confirm-box-title">{request.task_name}</p>
@@ -419,7 +444,7 @@ function RequestCard({
           </div>
         </div>
       )}
-      {showHistory && <HistoryModal reviews={request.reviews} onClose={() => setShowHistory(false)} />}
+      {showHistory && <HistoryModal request={request} onClose={() => setShowHistory(false)} />}
     </div>
   );
 }
@@ -684,10 +709,9 @@ export function ConfirmPage() {
         ) : (
           <div className="confirm-box-grid">
             {filtered
-              .map((request, i, arr) => (
+              .map((request) => (
                 <RequestCard
                   key={request.id}
-                  index={arr.length - i}
                   request={request}
                   canReview={isReviewer}
                   onReviewed={handleReviewed}

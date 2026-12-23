@@ -159,6 +159,19 @@
   background: var(--accent-soft);
   color: var(--accent);
 }
+.lnb-badge {
+  margin-left: auto;
+  min-width: 18px;
+  height: 18px;
+  padding: 0 5px;
+  border-radius: 999px;
+  background: #e5484d;
+  color: #fff;
+  font-size: 11px;
+  font-weight: 700;
+  line-height: 18px;
+  text-align: center;
+}
 .lnb-item .ic {
   flex: none;
   display: flex;

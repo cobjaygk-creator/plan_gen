@@ -1,8 +1,11 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { NavLink, Outlet, useNavigate } from "react-router-dom";
+import { api } from "../api/client";
 import { useAuth } from "../auth/AuthContext";
 import { ADMIN_EMAILS } from "../auth/adminEmail";
 import "./AppShell.css";
+
+const CONFIRM_BADGE_POLL_MS = 60_000;
 
 function PlusIcon() {
   return (
@@ -82,7 +85,36 @@ export function AppShell() {
   const { user, logout } = useAuth();
   const navigate = useNavigate();
   const [menuOpen, setMenuOpen] = useState(false);
+  const [confirmBadgeCount, setConfirmBadgeCount] = useState(0);
   const isAdmin = !!user && ADMIN_EMAILS.has(user.email);
+  const isReviewer = user?.role === "reviewer";
+
+  useEffect(() => {
+    if (!user) {
+      setConfirmBadgeCount(0);
+      return;
+    }
+    let cancelled = false;
+    async function refresh() {
+      try {
+        // 팀장은 "컨펌대기"(내가 검토해야 할 것), 담당자는 "수정요청"
+        // (내가 재작업해야 할 것) 건수만 센다 — 둘 다 "지금 내가 할 일".
+        const requests = isReviewer ? await api.listAllConfirmRequests() : await api.listMyConfirmRequests();
+        const targetStatus = isReviewer ? "pending" : "needs_fix";
+        if (!cancelled) {
+          setConfirmBadgeCount(requests.filter((r) => r.status === targetStatus).length);
+        }
+      } catch {
+        // 뱃지 하나 때문에 화면을 망가뜨릴 필요는 없다 — 조용히 무시.
+      }
+    }
+    refresh();
+    const timer = setInterval(refresh, CONFIRM_BADGE_POLL_MS);
+    return () => {
+      cancelled = true;
+      clearInterval(timer);
+    };
+  }, [user, isReviewer]);
 
   return (
     <div className="app-shell">
@@ -153,7 +185,8 @@ export function AppShell() {
               <span className="ic">
                 <CheckIcon />
               </span>
-              {user.role === "reviewer" ? "컨펌 검토" : "컨펌 요청"}
+              {isReviewer ? "컨펌 검토" : "컨펌 요청"}
+              {confirmBadgeCount > 0 && <span className="lnb-badge">{confirmBadgeCount}</span>}
             </NavLink>
           )}
           {isAdmin && (

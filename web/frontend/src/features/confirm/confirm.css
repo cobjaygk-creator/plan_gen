@@ -92,6 +92,23 @@
   margin-bottom: var(--sp-3);
 }
 
+.confirm-review-comment-box {
+  background: var(--cf-revision-bg);
+  border-radius: 10px;
+  padding: var(--sp-2) var(--sp-3);
+  margin-bottom: var(--sp-3);
+}
+.confirm-review-comment-label {
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--cf-revision-fg);
+}
+.confirm-review-comment-box p {
+  margin: var(--sp-1) 0 0;
+  font-size: 13.5px;
+  color: var(--cf-revision-fg);
+}
+
 .confirm-field label {
   font-size: 12.5px;
   font-weight: 600;
@@ -271,12 +288,6 @@
   font-size: 14.5px;
 }
 
-.confirm-box-num {
-  font-size: 12px;
-  font-weight: 700;
-  color: var(--ink-faint);
-}
-
 .confirm-box-title {
   margin: 0;
   font-size: 16px;
@@ -320,6 +331,9 @@
   display: flex;
   flex-wrap: wrap;
   gap: 6px;
+}
+.confirm-box-links a.btn {
+  text-decoration: none;
 }
 
 .confirm-box-noop {
