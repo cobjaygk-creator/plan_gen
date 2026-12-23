@@ -1,6 +1,6 @@
 .confirm-page {
   max-width: 1200px;
-  margin: 0 auto;
+  margin: 0;
   display: flex;
   flex-direction: column;
   gap: var(--sp-5);
@@ -395,7 +395,7 @@
 }
 
 .confirm-badge-type {
-  font-size: 11px;
+  font-size: 14.5px;
   font-weight: 700;
   padding: 4px 8px;
   border-radius: 6px;
@@ -405,7 +405,7 @@
 .confirm-badge-type.designer { background: var(--cf-design-bg); color: var(--cf-design-fg); }
 
 .confirm-badge-status {
-  font-size: 12px;
+  font-size: 14.5px;
   font-weight: 700;
   padding: 4px 10px;
   border-radius: 999px;

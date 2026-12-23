@@ -224,15 +224,16 @@ def review_request(
 def revert_needs_fix(
     request_id: int, db: Session = Depends(get_db), _reviewer: User = Depends(require_reviewer),
 ):
-    """팀장이 자신이 내린 수정요청 처리를 취소하고 다시 미승인(대기)
-    상태로 되돌린다. 담당자에게 이미 알림이 간 건이라 재알림은 보내지
-    않는다. 취소하는 거라 그 수정요청 코멘트도 함께 지운다 — 남겨두면
-    이미 취소된 지적이 카드에 계속 떠 있어 혼란을 준다."""
+    """팀장이 자신이 내린 수정요청/컨펌완료 처리를 취소하고 다시
+    컨펌대기(pending) 상태로 되돌린다. 담당자에게 이미 알림이 간 건이라
+    재알림은 보내지 않는다. 취소하는 거라 그 처리 코멘트/기록도 함께
+    지운다 — 남겨두면 이미 취소된 처리 내역이 카드에 계속 떠 있어
+    혼란을 준다."""
     request = db.get(ConfirmRequest, request_id)
     if request is None:
         raise HTTPException(status.HTTP_404_NOT_FOUND, "요청을 찾을 수 없습니다.")
-    if request.status != ConfirmStatus.NEEDS_FIX.value:
-        raise HTTPException(status.HTTP_409_CONFLICT, "수정요청 상태인 건만 취소할 수 있습니다.")
+    if request.status not in (ConfirmStatus.NEEDS_FIX.value, ConfirmStatus.APPROVED.value):
+        raise HTTPException(status.HTTP_409_CONFLICT, "수정요청 또는 컨펌완료 상태인 건만 취소할 수 있습니다.")
 
     last_review = (
         db.query(ConfirmReview)
@@ -240,7 +241,7 @@ def revert_needs_fix(
         .order_by(ConfirmReview.created_at.desc())
         .first()
     )
-    if last_review is not None and last_review.action == ConfirmReviewAction.NEEDS_FIX.value:
+    if last_review is not None:
         db.delete(last_review)
 
     request.status = ConfirmStatus.PENDING.value

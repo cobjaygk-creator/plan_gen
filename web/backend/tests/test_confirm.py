@@ -262,6 +262,43 @@ def test_resubmit_reuses_same_request_and_requires_ownership(client, make_user):
     assert res3.status_code == 409
 
 
+def test_revert_allows_needs_fix_and_approved_and_clears_last_review(client, make_user):
+    make_user(email="kim@team.com")
+    make_user(email="leader@team.com", role="reviewer")
+    _login(client, "kim@team.com")
+    created = _create_and_submit(client)
+    client.post("/auth/logout")
+
+    # 수정요청 -> 수정취소: pending으로 되돌아가고 그 코멘트도 사라진다
+    _login(client, "leader@team.com")
+    client.post(f"/confirm-requests/{created['id']}/review", json={"action": "needs_fix", "comment": "다시"})
+    res = client.post(f"/confirm-requests/{created['id']}/revert")
+    assert res.status_code == 200, res.text
+    body = res.json()
+    assert body["status"] == "pending"
+    assert body["reviews"] == []
+
+    # 컨펌완료 -> 컨펌취소: 역시 pending으로 되돌아간다
+    client.post(f"/confirm-requests/{created['id']}/review", json={"action": "approved"})
+    res2 = client.post(f"/confirm-requests/{created['id']}/revert")
+    assert res2.status_code == 200, res2.text
+    body2 = res2.json()
+    assert body2["status"] == "pending"
+    assert body2["reviews"] == []
+
+
+def test_revert_rejects_pending_and_draft(client, make_user):
+    make_user(email="kim@team.com")
+    make_user(email="leader@team.com", role="reviewer")
+    _login(client, "kim@team.com")
+    created = _create_and_submit(client)
+    client.post("/auth/logout")
+
+    _login(client, "leader@team.com")
+    res = client.post(f"/confirm-requests/{created['id']}/revert")
+    assert res.status_code == 409
+
+
 def test_immediate_notify_window_is_11_to_16_kst():
     kst = timezone(timedelta(hours=9))
     assert is_within_immediate_notify_window(datetime(2026, 1, 1, 11, 0, tzinfo=kst)) is True

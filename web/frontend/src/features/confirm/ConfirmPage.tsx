@@ -7,7 +7,7 @@ import "./confirm.css";
 
 const JOB_TYPE_LABEL: Record<ConfirmJobType, string> = { planner: "기획", designer: "디자인" };
 const STATUS_LABEL: Record<ConfirmStatus, string> = {
-  draft: "초안", pending: "대기중", approved: "컨펌", needs_fix: "수정요청",
+  draft: "초안", pending: "컨펌대기", approved: "컨펌완료", needs_fix: "수정요청",
 };
 
 // 업무 URL은 항상 사내 업무요청 게시판(work.actoz.com) 링크라서, 사용자는
@@ -223,6 +223,7 @@ function RequestCard({
   const canOpenReview = canReview && request.status === "pending";
   const canResubmit = Boolean(onResubmit) && request.status === "needs_fix";
   const canReviewerActOnNeedsFix = canReview && request.status === "needs_fix";
+  const canReviewerCancelApproval = canReview && request.status === "approved";
   const lastReview = request.reviews.length > 0 ? request.reviews[request.reviews.length - 1] : null;
 
   const reviewLabel = lastReview?.action === "needs_fix" ? "수정요청" : "컨펌완료";
@@ -292,6 +293,10 @@ function RequestCard({
               컨펌완료
             </button>
           </div>
+        ) : canReviewerCancelApproval ? (
+          <button type="button" className="btn btn-ghost btn-sm" onClick={revertToPending} disabled={busy}>
+            컨펌취소
+          </button>
         ) : (
           <span className="confirm-box-noop">–</span>
         )}
@@ -339,12 +344,12 @@ function isStatusFilter(value: string | null): value is StatusFilter {
 
 const REQUESTER_TABS: { key: StatusFilter; label: string }[] = [
   { key: "draft", label: "초안" },
-  { key: "unapproved", label: "미승인" },
+  { key: "unapproved", label: "컨펌대기" },
   { key: "needs_fix", label: "수정요청" },
   { key: "approved", label: "컨펌완료" },
 ];
 const REVIEWER_TABS: { key: StatusFilter; label: string }[] = [
-  { key: "unapproved", label: "미승인" },
+  { key: "unapproved", label: "컨펌대기" },
   { key: "needs_fix", label: "수정요청" },
   { key: "approved", label: "컨펌완료" },
 ];
