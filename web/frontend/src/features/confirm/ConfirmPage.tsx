@@ -321,10 +321,10 @@ function RequestCard({
               onClick={() => setShowHistory(true)}
               title="처리 이력 보기"
             >
-              {historyCount}
+              이력 {historyCount}
             </button>
           )}
-          <span className="confirm-box-num">#{index}</span>
+          <span className="confirm-box-num">이슈 {index}</span>
         </div>
       </div>
       <p className="confirm-box-title">{request.task_name}</p>
