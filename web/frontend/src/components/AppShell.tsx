@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { NavLink, Outlet } from "react-router-dom";
+import { NavLink, Outlet, useNavigate } from "react-router-dom";
 import { useAuth } from "../auth/AuthContext";
 import { ADMIN_EMAILS } from "../auth/adminEmail";
 import "./AppShell.css";
@@ -80,6 +80,7 @@ function navClass({ isActive }: { isActive: boolean }) {
 
 export function AppShell() {
   const { user, logout } = useAuth();
+  const navigate = useNavigate();
   const [menuOpen, setMenuOpen] = useState(false);
   const isAdmin = !!user && ADMIN_EMAILS.has(user.email);
 
@@ -92,8 +93,11 @@ export function AppShell() {
           </div>
         </div>
         <div className="gnb-right">
-          {/* 로그인 없이 보는 게 기본 화면이라 로그인 버튼은 두지 않지만,
-              어떤 계정으로든 로그인된 상태라면 로그아웃할 수 있어야 한다. */}
+          {!user && (
+            <button type="button" className="login-btn" onClick={() => navigate("/login")}>
+              로그인
+            </button>
+          )}
           {user && (
             <div className="user-menu">
               <button
