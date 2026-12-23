@@ -18,8 +18,6 @@
   --cf-plan-fg: #1d4ed8;
   --cf-design-bg: #fdf2f8;
   --cf-design-fg: #be185d;
-  --cf-box-planner-bg: #f0fdf4;
-  --cf-box-designer-bg: #fefce8;
 }
 
 @media (prefers-color-scheme: dark) {
@@ -34,8 +32,6 @@
     --cf-plan-fg: var(--accent);
     --cf-design-bg: #3a2230;
     --cf-design-fg: #ec9cb7;
-    --cf-box-planner-bg: color-mix(in srgb, var(--success) 14%, var(--surface));
-    --cf-box-designer-bg: color-mix(in srgb, var(--warning) 12%, var(--surface));
   }
 }
 :root[data-theme="dark"] .confirm-page {
@@ -49,8 +45,6 @@
   --cf-plan-fg: var(--accent);
   --cf-design-bg: #3a2230;
   --cf-design-fg: #ec9cb7;
-  --cf-box-planner-bg: color-mix(in srgb, var(--success) 14%, var(--surface));
-  --cf-box-designer-bg: color-mix(in srgb, var(--warning) 12%, var(--surface));
 }
 
 .confirm-page .btn-sm {
@@ -169,11 +163,15 @@
   color: var(--ink-muted);
 }
 
-/* ---------------- 탭 ---------------- */
+/* ---------------- 탭 (세그먼트 필 스타일) ---------------- */
 .confirm-tabs {
-  display: flex;
-  gap: var(--sp-1);
-  border-bottom: 1px solid var(--border);
+  display: inline-flex;
+  gap: 2px;
+  width: fit-content;
+  padding: 3px;
+  background: var(--surface-sunken);
+  border: 1px solid var(--border);
+  border-radius: 999px;
 }
 
 .confirm-tab {
@@ -182,13 +180,14 @@
   gap: 6px;
   background: none;
   border: none;
-  border-bottom: 2px solid transparent;
-  padding: 10px 14px;
-  font-size: 14px;
+  border-radius: 999px;
+  padding: 7px 14px;
+  font-size: 13.5px;
+  font-weight: 600;
   font-family: var(--font);
   color: var(--ink-muted);
   cursor: pointer;
-  transition: color 0.15s, border-color 0.15s;
+  transition: color 0.15s, background-color 0.15s;
 }
 
 .confirm-tab:hover {
@@ -196,24 +195,22 @@
 }
 
 .confirm-tab.active {
-  color: var(--ink);
-  font-weight: 700;
-  border-bottom-color: var(--accent);
+  color: #fff;
+  background: var(--accent);
 }
 
 .confirm-tab-count {
   font-size: 12px;
   font-variant-numeric: tabular-nums;
   color: var(--ink-muted);
-  background: var(--surface-sunken);
-  border-radius: 10px;
+  background: var(--surface);
+  border-radius: 999px;
   padding: 1px 7px;
 }
 
 .confirm-tab.active .confirm-tab-count {
-  background: var(--surface);
-  color: var(--accent);
-  box-shadow: 0 0 0 1px var(--accent-soft) inset;
+  background: rgba(255, 255, 255, 0.25);
+  color: #fff;
 }
 
 /* ---------------- 섹션 헤더 ---------------- */
@@ -265,9 +262,6 @@
   padding: var(--sp-4);
 }
 
-.confirm-box.planner { background: var(--cf-box-planner-bg); }
-.confirm-box.designer { background: var(--cf-box-designer-bg); }
-
 .confirm-box-head {
   display: flex;
   align-items: center;
@@ -275,10 +269,12 @@
   gap: var(--sp-2);
 }
 
-.confirm-box-chips {
+.confirm-box-meta-line {
   display: flex;
   align-items: center;
   gap: 6px;
+  /* --fs-meta(12.5px) 대비 15% 확대 */
+  font-size: 14.5px;
 }
 
 .confirm-box-num {
@@ -295,34 +291,17 @@
   color: var(--ink);
 }
 
-.confirm-box-meta {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: var(--sp-2);
-  font-size: var(--fs-meta);
+.confirm-box-author-name {
+  font-weight: 600;
   color: var(--ink-muted);
 }
 
-.confirm-box-author {
+.confirm-box-dates {
   display: flex;
   align-items: center;
-  gap: 6px;
-  min-width: 0;
-}
-
-.confirm-box-avatar {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  width: 20px;
-  height: 20px;
-  border-radius: 50%;
-  background: var(--accent-soft);
-  color: var(--accent);
-  font-size: 11px;
-  font-weight: 700;
-  flex-shrink: 0;
+  gap: var(--sp-3);
+  font-size: var(--fs-meta);
+  color: var(--ink-muted);
 }
 
 .confirm-box-date {

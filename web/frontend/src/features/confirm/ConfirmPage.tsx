@@ -7,7 +7,7 @@ import "./confirm.css";
 
 const JOB_TYPE_LABEL: Record<ConfirmJobType, string> = { planner: "기획", designer: "디자인" };
 const STATUS_LABEL: Record<ConfirmStatus, string> = {
-  draft: "초안", pending: "대기중", approved: "승인", needs_fix: "수정요청",
+  draft: "초안", pending: "대기중", approved: "컨펌", needs_fix: "수정요청",
 };
 
 // 업무 URL은 항상 사내 업무요청 게시판(work.actoz.com) 링크라서, 사용자는
@@ -65,10 +65,10 @@ function requestToForm(request: ConfirmRequest, mode: FormMode): FormState {
 }
 
 const FORM_TITLE: Record<FormMode, string> = {
-  create: "컨펌 요청 작성", "edit-draft": "초안 수정", resubmit: "반려 건 재승인 요청",
+  create: "컨펌 요청 작성", "edit-draft": "초안 수정", resubmit: "반려 건 재컨펌 요청",
 };
 const FORM_SUBMIT_LABEL: Record<FormMode, string> = {
-  create: "초안완료", "edit-draft": "초안완료", resubmit: "재승인 요청",
+  create: "초안완료", "edit-draft": "초안완료", resubmit: "재컨펌 요청",
 };
 
 function RequestForm({
@@ -143,10 +143,6 @@ function RequestForm({
       </div>
     </form>
   );
-}
-
-function initial(name: string): string {
-  return name.trim().slice(0, 1) || "?";
 }
 
 function RequestCard({
@@ -229,22 +225,24 @@ function RequestCard({
   const canReviewerActOnNeedsFix = canReview && request.status === "needs_fix";
   const lastReview = request.reviews.length > 0 ? request.reviews[request.reviews.length - 1] : null;
 
+  const reviewLabel = lastReview?.action === "needs_fix" ? "수정요청" : "컨펌완료";
+
   return (
     <div className={`confirm-box ${request.job_type}`}>
       <div className="confirm-box-head">
-        <div className="confirm-box-chips">
-          <span className={`confirm-badge-status ${request.status}`}>{STATUS_LABEL[request.status]}</span>
+        <div className="confirm-box-meta-line">
           <span className={`confirm-badge-type ${request.job_type}`}>{JOB_TYPE_LABEL[request.job_type]}</span>
+          <span className={`confirm-badge-status ${request.status}`}>{STATUS_LABEL[request.status]}</span>
+          <span className="confirm-box-author-name">{request.requester_name}</span>
         </div>
         <span className="confirm-box-num">#{index}</span>
       </div>
       <p className="confirm-box-title">{request.task_name}</p>
-      <div className="confirm-box-meta">
-        <span className="confirm-box-author">
-          <span className="confirm-box-avatar">{initial(request.requester_name)}</span>
-          {request.requester_name}
-        </span>
-        <span className="confirm-box-date">{formatDateTime(request.created_at)}</span>
+      <div className="confirm-box-dates">
+        <span className="confirm-box-date">컨펌요청 {formatDateTime(request.created_at)}</span>
+        {lastReview && (
+          <span className="confirm-box-date">{reviewLabel} {formatDateTime(lastReview.created_at)}</span>
+        )}
       </div>
       <div className="confirm-box-divider" />
       <div className="confirm-box-actions">
@@ -269,7 +267,7 @@ function RequestCard({
               수정
             </button>
             <button type="button" className="btn btn-primary btn-sm" onClick={onSubmitDraft ?? undefined}>
-              승인요청
+              컨펌요청
             </button>
           </div>
         ) : canOpenReview ? (
@@ -282,7 +280,7 @@ function RequestCard({
               업무 폐기
             </button>
             <button type="button" className="btn btn-primary btn-sm" onClick={onResubmit ?? undefined}>
-              재승인 요청
+              재컨펌 요청
             </button>
           </div>
         ) : canReviewerActOnNeedsFix ? (
@@ -291,7 +289,7 @@ function RequestCard({
               수정취소
             </button>
             <button type="button" className="btn btn-primary btn-sm" onClick={approveFromNeedsFix} disabled={busy}>
-              승인완료
+              컨펌완료
             </button>
           </div>
         ) : (
@@ -318,7 +316,7 @@ function RequestCard({
               수정요청
             </button>
             <button type="button" className="btn btn-primary btn-sm" disabled={busy} onClick={() => act("approved")}>
-              승인
+              컨펌
             </button>
           </div>
         </div>
@@ -343,12 +341,12 @@ const REQUESTER_TABS: { key: StatusFilter; label: string }[] = [
   { key: "draft", label: "초안" },
   { key: "unapproved", label: "미승인" },
   { key: "needs_fix", label: "수정요청" },
-  { key: "approved", label: "승인완료" },
+  { key: "approved", label: "컨펌완료" },
 ];
 const REVIEWER_TABS: { key: StatusFilter; label: string }[] = [
   { key: "unapproved", label: "미승인" },
   { key: "needs_fix", label: "수정요청" },
-  { key: "approved", label: "승인완료" },
+  { key: "approved", label: "컨펌완료" },
 ];
 
 function matchesFilter(request: ConfirmRequest, filter: StatusFilter): boolean {
@@ -552,7 +550,7 @@ export function ConfirmPage() {
       <div className="confirm-head">
         <div>
           <h1>컨펌 요청</h1>
-          <p>{isReviewer ? "팀원이 제출한 요청을 검토하고 승인하거나 반려하세요." : "작업물을 작성해 임시저장하고, 준비되면 제출해 팀장의 검토를 받으세요."}</p>
+          <p>{isReviewer ? "팀원이 제출한 요청을 검토하고 컨펌하거나 반려하세요." : "작업물을 작성해 임시저장하고, 준비되면 제출해 팀장의 검토를 받으세요."}</p>
         </div>
         {!isReviewer && !form && (
           <button type="button" className="btn btn-primary" onClick={startNewRequest}>
