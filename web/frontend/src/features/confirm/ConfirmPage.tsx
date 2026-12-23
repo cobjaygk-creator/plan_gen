@@ -2,7 +2,7 @@ import { useEffect, useRef, useState, type FormEvent } from "react";
 import { useSearchParams } from "react-router-dom";
 import { useAuth } from "../../auth/AuthContext";
 import { api, ApiError } from "../../api/client";
-import type { ConfirmJobType, ConfirmRequest, ConfirmStatus } from "../../api/types";
+import type { ConfirmJobType, ConfirmRequest, ConfirmReview, ConfirmStatus } from "../../api/types";
 import "./confirm.css";
 
 const JOB_TYPE_LABEL: Record<ConfirmJobType, string> = { planner: "기획", designer: "디자인" };
@@ -145,6 +145,45 @@ function RequestForm({
   );
 }
 
+const HISTORY_ACTION_LABEL: Record<ConfirmReview["action"], string> = {
+  approved: "컨펌완료", needs_fix: "수정요청",
+};
+
+function HistoryModal({ reviews, onClose }: { reviews: ConfirmReview[]; onClose: () => void }) {
+  const ordered = [...reviews].reverse();
+  return (
+    <div className="confirm-modal-overlay" onClick={onClose}>
+      <div className="confirm-modal" onClick={(e) => e.stopPropagation()}>
+        <div className="confirm-modal-head">
+          <h3>처리 이력</h3>
+          <button type="button" className="confirm-modal-close" onClick={onClose} aria-label="닫기">
+            ✕
+          </button>
+        </div>
+        <div className="confirm-modal-body">
+          {ordered.length === 0 ? (
+            <p className="confirm-empty">아직 처리 이력이 없습니다.</p>
+          ) : (
+            ordered.map((review, i) => (
+              <div key={i} className={`confirm-history-item ${review.action}${review.reverted ? " reverted" : ""}`}>
+                <div className="confirm-history-item-head">
+                  <span className="confirm-history-action">
+                    {HISTORY_ACTION_LABEL[review.action]}
+                    {review.reverted && <span className="confirm-history-reverted-tag">취소됨</span>}
+                  </span>
+                  <span className="confirm-history-date">{formatDateTime(review.created_at)}</span>
+                </div>
+                {review.reviewer_name && <p className="confirm-history-reviewer">{review.reviewer_name}</p>}
+                {review.comment && <p className="confirm-history-comment">{review.comment}</p>}
+              </div>
+            ))
+          )}
+        </div>
+      </div>
+    </div>
+  );
+}
+
 function RequestCard({
   index, request, canReview, onReviewed, onEditDraft, onResubmit, onSubmitDraft, onDelete,
 }: {
@@ -162,6 +201,7 @@ function RequestCard({
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [copied, setCopied] = useState(false);
+  const [showHistory, setShowHistory] = useState(false);
 
   function copyPathLegacy(path: string): boolean {
     // navigator.clipboard는 https(또는 localhost)에서만 동작한다 — 운영
@@ -259,9 +299,11 @@ function RequestCard({
   const canResubmit = Boolean(onResubmit) && request.status === "needs_fix";
   const canReviewerActOnNeedsFix = canReview && request.status === "needs_fix";
   const canReviewerCancelApproval = canReview && request.status === "approved";
-  const lastReview = request.reviews.length > 0 ? request.reviews[request.reviews.length - 1] : null;
-
-  const reviewLabel = lastReview?.action === "needs_fix" ? "수정요청" : "컨펌완료";
+  // 취소(수정취소/컨펌취소)된 처리는 더 이상 "활성" 처리가 아니므로 날짜
+  // 줄에는 반영하지 않는다 — 이력 팝업에서만 reverted=True로 계속 보인다.
+  const activeLastReview = [...request.reviews].reverse().find((r) => !r.reverted) ?? null;
+  const reviewLabel = activeLastReview?.action === "needs_fix" ? "수정요청" : "컨펌완료";
+  const historyCount = request.reviews.length;
 
   return (
     <div className={`confirm-box ${request.job_type}`}>
@@ -271,13 +313,25 @@ function RequestCard({
           <span className={`confirm-badge-status ${request.status}`}>{STATUS_LABEL[request.status]}</span>
           <span className="confirm-box-author-name">{request.requester_name}</span>
         </div>
-        <span className="confirm-box-num">#{index}</span>
+        <div className="confirm-box-head-right">
+          {historyCount > 0 && (
+            <button
+              type="button"
+              className="confirm-history-badge"
+              onClick={() => setShowHistory(true)}
+              title="처리 이력 보기"
+            >
+              {historyCount}
+            </button>
+          )}
+          <span className="confirm-box-num">#{index}</span>
+        </div>
       </div>
       <p className="confirm-box-title">{request.task_name}</p>
       <div className="confirm-box-dates">
         <span className="confirm-box-date">컨펌요청 {formatDateTime(request.created_at)}</span>
-        {lastReview && (
-          <span className="confirm-box-date">{reviewLabel} {formatDateTime(lastReview.created_at)}</span>
+        {activeLastReview && (
+          <span className="confirm-box-date">{reviewLabel} {formatDateTime(activeLastReview.created_at)}</span>
         )}
       </div>
       <div className="confirm-box-divider" />
@@ -346,12 +400,6 @@ function RequestCard({
           <span className="confirm-box-noop">–</span>
         )}
       </div>
-      {lastReview && lastReview.comment && (
-        <div className={`confirm-box-log ${lastReview.action}`}>
-          <p className="confirm-box-log-time">{formatDateTime(lastReview.created_at)}</p>
-          <p className="confirm-box-log-message">{lastReview.comment}</p>
-        </div>
-      )}
       {!expanded && error && <div className="error-text">{error}</div>}
       {expanded && (
         <div className="confirm-review-panel">
@@ -371,6 +419,7 @@ function RequestCard({
           </div>
         </div>
       )}
+      {showHistory && <HistoryModal reviews={request.reviews} onClose={() => setShowHistory(false)} />}
     </div>
   );
 }

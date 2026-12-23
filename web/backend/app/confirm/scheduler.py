@@ -57,11 +57,23 @@ def _run_digest_once() -> None:
         requesters = {u.id: u for u in db.query(User).all()}
         reviewers = [u for u in requesters.values() if u.role == "reviewer"]
         items = [(r, requesters[r.requester_id].name) for r in pending]
+        sent_count = 0
         for reviewer in reviewers:
             try:
                 send_digest_mail(reviewer.email, items)
+                sent_count += 1
             except MailError:
                 continue
+        if sent_count == 0:
+            # 팀장 전원에게 발송 실패(또는 reviewer가 한 명도 없음) —
+            # notified_at을 찍으면 이 건들은 다음날 종합발송 대상에서도
+            # 영원히 빠져버린다. 발송을 한 번도 성공 못했으면 null로
+            # 남겨둬서 다음 11시에 다시 시도되게 한다.
+            logger.warning(
+                "confirm: 11:00 KST 종합 발송 전원 실패 — notified_at 보류 (%d건, 수신자 %d명)",
+                len(pending), len(reviewers),
+            )
+            return
         sent_at = now_kst()
         for r in pending:
             r.notified_at = sent_at

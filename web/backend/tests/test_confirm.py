@@ -4,6 +4,10 @@ GMAIL_SMTP_APP_PASSWORD 미설정이라 항상 no-op(로그만 남김)이라 Mai
 걱정 없이 그대로 호출된다."""
 from datetime import datetime, timedelta, timezone
 
+import app.confirm.routes as confirm_routes
+import app.confirm.scheduler as confirm_scheduler
+from app.confirm.mail import MailError
+from app.confirm.models import ConfirmRequest, ConfirmStatus
 from app.confirm.scheduler import is_within_immediate_notify_window
 
 
@@ -262,29 +266,38 @@ def test_resubmit_reuses_same_request_and_requires_ownership(client, make_user):
     assert res3.status_code == 409
 
 
-def test_revert_allows_needs_fix_and_approved_and_clears_last_review(client, make_user):
+def test_revert_allows_needs_fix_and_approved_and_keeps_history_as_reverted(client, make_user):
     make_user(email="kim@team.com")
     make_user(email="leader@team.com", role="reviewer")
     _login(client, "kim@team.com")
     created = _create_and_submit(client)
     client.post("/auth/logout")
 
-    # 수정요청 -> 수정취소: pending으로 되돌아가고 그 코멘트도 사라진다
+    # 수정요청 -> 수정취소: pending으로 되돌아가지만 코멘트는 이력에
+    # reverted=True로 남는다(지워지지 않는다).
     _login(client, "leader@team.com")
     client.post(f"/confirm-requests/{created['id']}/review", json={"action": "needs_fix", "comment": "다시"})
     res = client.post(f"/confirm-requests/{created['id']}/revert")
     assert res.status_code == 200, res.text
     body = res.json()
     assert body["status"] == "pending"
-    assert body["reviews"] == []
+    assert len(body["reviews"]) == 1
+    assert body["reviews"][0]["action"] == "needs_fix"
+    assert body["reviews"][0]["comment"] == "다시"
+    assert body["reviews"][0]["reverted"] is True
+    assert body["reviews"][0]["reviewer_name"] == "테스트유저"
 
-    # 컨펌완료 -> 컨펌취소: 역시 pending으로 되돌아간다
+    # 컨펌완료 -> 컨펌취소: 역시 pending으로 되돌아가고, 두 번째 처리도
+    # 이력에 reverted=True로 쌓인다(첫 번째 건은 그대로 남아 있다).
     client.post(f"/confirm-requests/{created['id']}/review", json={"action": "approved"})
     res2 = client.post(f"/confirm-requests/{created['id']}/revert")
     assert res2.status_code == 200, res2.text
     body2 = res2.json()
     assert body2["status"] == "pending"
-    assert body2["reviews"] == []
+    assert len(body2["reviews"]) == 2
+    assert body2["reviews"][0]["reverted"] is True
+    assert body2["reviews"][1]["action"] == "approved"
+    assert body2["reviews"][1]["reverted"] is True
 
 
 def test_revert_rejects_pending_and_draft(client, make_user):
@@ -305,3 +318,91 @@ def test_immediate_notify_window_is_11_to_16_kst():
     assert is_within_immediate_notify_window(datetime(2026, 1, 1, 15, 59, tzinfo=kst)) is True
     assert is_within_immediate_notify_window(datetime(2026, 1, 1, 16, 0, tzinfo=kst)) is False
     assert is_within_immediate_notify_window(datetime(2026, 1, 1, 10, 59, tzinfo=kst)) is False
+
+
+def _notified_at_in_db(db_factory, request_id):
+    db = db_factory()
+    try:
+        return db.get(ConfirmRequest, request_id).notified_at
+    finally:
+        db.close()
+
+
+def test_immediate_notify_keeps_notified_at_null_when_all_reviewers_fail(client, make_user, db_factory, monkeypatch):
+    """팀장 전원에게 즉시발송이 실패해도 notified_at을 찍지 않아야 한다
+    — 안 그러면 11시 종합발송(notified_at IS NULL 대상)에서도 영원히
+    빠져 알림이 완전히 유실된다."""
+    make_user(email="kim@team.com")
+    make_user(email="leader@team.com", role="reviewer")
+    monkeypatch.setattr(confirm_routes, "is_within_immediate_notify_window", lambda _at: True)
+
+    def _always_fail(*_args, **_kwargs):
+        raise MailError("smtp down")
+
+    monkeypatch.setattr(confirm_routes, "send_new_request_mail", _always_fail)
+
+    _login(client, "kim@team.com")
+    created = _create_and_submit(client)
+
+    assert _notified_at_in_db(db_factory, created["id"]) is None
+
+
+def test_immediate_notify_sets_notified_at_when_at_least_one_reviewer_succeeds(
+    client, make_user, db_factory, monkeypatch,
+):
+    make_user(email="kim@team.com")
+    make_user(email="leader@team.com", role="reviewer")
+    monkeypatch.setattr(confirm_routes, "is_within_immediate_notify_window", lambda _at: True)
+
+    _login(client, "kim@team.com")
+    created = _create_and_submit(client)
+
+    assert _notified_at_in_db(db_factory, created["id"]) is not None
+
+
+def test_digest_keeps_notified_at_null_when_all_reviewers_fail(make_user, db_factory, monkeypatch):
+    make_user(email="kim@team.com")
+    make_user(email="leader@team.com", role="reviewer")
+    db = db_factory()
+    try:
+        request = ConfirmRequest(
+            requester_id=1, job_type="planner", task_name="배너", task_url="https://x",
+            status=ConfirmStatus.PENDING.value,
+        )
+        db.add(request)
+        db.commit()
+        request_id = request.id
+    finally:
+        db.close()
+
+    def _always_fail(*_args, **_kwargs):
+        raise MailError("smtp down")
+
+    monkeypatch.setattr(confirm_scheduler, "send_digest_mail", _always_fail)
+    monkeypatch.setattr(confirm_scheduler, "SessionLocal", db_factory)
+    confirm_scheduler._run_digest_once()
+
+    assert _notified_at_in_db(db_factory, request_id) is None
+
+
+def test_discard_needs_fix_request_notifies_the_reviewer_who_rejected_it(client, make_user, monkeypatch):
+    make_user(email="kim@team.com")
+    make_user(email="leader@team.com", role="reviewer")
+    _login(client, "kim@team.com")
+    created = _create_and_submit(client)
+    client.post("/auth/logout")
+
+    _login(client, "leader@team.com")
+    client.post(f"/confirm-requests/{created['id']}/review", json={"action": "needs_fix", "comment": "다시"})
+    client.post("/auth/logout")
+
+    sent: list[tuple[str, str, str]] = []
+    monkeypatch.setattr(
+        confirm_routes, "send_request_discarded_mail",
+        lambda reviewer_email, task_name, requester_name: sent.append((reviewer_email, task_name, requester_name)),
+    )
+
+    _login(client, "kim@team.com")
+    res = client.delete(f"/confirm-requests/{created['id']}")
+    assert res.status_code == 204
+    assert sent == [("leader@team.com", "배너", "테스트유저")]

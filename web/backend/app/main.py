@@ -46,6 +46,11 @@ if "users" in inspect(engine).get_table_names():
     if "default_job_type" not in columns:
         with engine.begin() as connection:
             connection.execute(text("ALTER TABLE users ADD COLUMN default_job_type VARCHAR(20) DEFAULT 'planner'"))
+if "confirm_reviews" in inspect(engine).get_table_names():
+    columns = {column["name"] for column in inspect(engine).get_columns("confirm_reviews")}
+    if "reverted" not in columns:
+        with engine.begin() as connection:
+            connection.execute(text("ALTER TABLE confirm_reviews ADD COLUMN reverted BOOLEAN DEFAULT 0"))
 
 
 @asynccontextmanager

@@ -14,7 +14,7 @@ notified_at은 "이 pending 상태에 대해 팀장에게 이미 메일을 보�
 import enum
 from datetime import datetime, timezone
 
-from sqlalchemy import DateTime, ForeignKey, Integer, String, Text
+from sqlalchemy import Boolean, DateTime, ForeignKey, Integer, String, Text
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from ..database import Base
@@ -73,5 +73,9 @@ class ConfirmReview(Base):
     action: Mapped[str] = mapped_column(String(20))
     comment: Mapped[str | None] = mapped_column(Text, nullable=True)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=_utcnow)
+    # 팀장이 "수정취소"/"컨펌취소"로 이 처리를 되돌렸는지 — 되돌려도
+    # 기록은 지우지 않고 이 플래그만 세운다. 카드 본문에는 더 이상 보이지
+    # 않지만(활성 처리가 아니므로) 이력 팝업에는 "취소됨"으로 계속 남는다.
+    reverted: Mapped[bool] = mapped_column(Boolean, default=False)
 
     request: Mapped["ConfirmRequest"] = relationship(back_populates="reviews")

@@ -22,7 +22,10 @@ _JOB_TYPE_LABELS = {"planner": "기획", "designer": "디자인"}
 # 탭으로 열리게 한다.
 _TAB_FOR_STATUS = {"pending": "unapproved", "needs_fix": "needs_fix", "approved": "approved"}
 
-__all__ = ["MailError", "send_new_request_mail", "send_digest_mail", "send_review_result_mail"]
+__all__ = [
+    "MailError", "send_new_request_mail", "send_digest_mail", "send_review_result_mail",
+    "send_request_discarded_mail",
+]
 
 
 def _confirm_link_button(tab: str) -> str:
@@ -88,3 +91,12 @@ def send_review_result_mail(requester_email: str, request: ConfirmRequest, comme
         subject = f"[컨펌] 수정요청 - {request.task_name}"
     html += _confirm_link_button(_TAB_FOR_STATUS[request.status])
     _send(requester_email, subject, html)
+
+
+def send_request_discarded_mail(reviewer_email: str, task_name: str, requester_name: str) -> None:
+    """수정요청(반려)한 건을 담당자가 재제출하지 않고 "업무 폐기"로 완전히
+    지웠을 때, 그 반려를 내린 팀장에게 알린다 — 안 그러면 팀장은 그 건이
+    재작업 중인지 포기됐는지 알 길이 없다. 삭제 뒤에 호출되므로(ORM
+    객체가 이미 지워진 뒤라) ConfirmRequest가 아니라 문자열을 받는다."""
+    html = f"<p><b>{requester_name}</b>님이 수정요청하신 <b>{task_name}</b> 건을 폐기했습니다.</p>"
+    _send(reviewer_email, f"[컨펌] 폐기 - {task_name}", html)

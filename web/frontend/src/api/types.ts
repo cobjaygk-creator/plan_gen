@@ -14,6 +14,8 @@ export interface ConfirmReview {
   action: "approved" | "needs_fix";
   comment: string | null;
   created_at: string;
+  reverted: boolean;
+  reviewer_name: string | null;
 }
 
 export interface ConfirmRequest {
