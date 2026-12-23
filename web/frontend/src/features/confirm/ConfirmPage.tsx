@@ -237,7 +237,11 @@ function RequestCard({
   onSubmitDraft: (() => void) | null;
   onDelete: (() => void) | null;
 }) {
-  const [expanded, setExpanded] = useState(false);
+  // "검토" 버튼 하나로 코멘트를 쓴 뒤 수정요청/컨펌 중 고르게 하면, 코멘트까지
+  // 다 쓰고 엉뚱한 버튼을 눌러 반대로 처리하는 실수가 나온다 — 처음부터
+  // 수정요청/컨펌완료 중 뭘 할지 먼저 고르게 하고, 그 선택에 맞는 입력창과
+  // 단일 제출 버튼만 보여준다.
+  const [reviewMode, setReviewMode] = useState<"needs_fix" | "approved" | null>(null);
   const [comment, setComment] = useState("");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -300,7 +304,7 @@ function RequestCard({
     try {
       const updated = await api.reviewConfirmRequest(request.id, action, comment.trim() || undefined);
       onReviewed(updated);
-      setExpanded(false);
+      setReviewMode(null);
     } catch (err) {
       setError(err instanceof ApiError ? err.message : "처리에 실패했습니다.");
     } finally {
@@ -405,9 +409,22 @@ function RequestCard({
             </button>
           </div>
         ) : canOpenReview ? (
-          <button type="button" className="btn btn-primary btn-sm" onClick={() => setExpanded((v) => !v)}>
-            검토
-          </button>
+          <div className="confirm-box-draft-actions">
+            <button
+              type="button"
+              className="btn btn-ghost btn-sm"
+              onClick={() => setReviewMode((v) => (v === "needs_fix" ? null : "needs_fix"))}
+            >
+              수정요청
+            </button>
+            <button
+              type="button"
+              className="btn btn-primary btn-sm"
+              onClick={() => setReviewMode((v) => (v === "approved" ? null : "approved"))}
+            >
+              컨펌완료
+            </button>
+          </div>
         ) : canResubmit ? (
           <div className="confirm-box-draft-actions">
             <button type="button" className="btn btn-ghost btn-sm" onClick={handleDelete} disabled={!onDelete}>
@@ -444,21 +461,37 @@ function RequestCard({
           <span className="confirm-box-noop">–</span>
         )}
       </div>
-      {!expanded && error && <div className="error-text">{error}</div>}
-      {expanded && (
+      {!reviewMode && error && <div className="error-text">{error}</div>}
+      {reviewMode && (
         <div className="confirm-review-panel">
           <textarea
-            placeholder="수정이 필요하면 코멘트를 입력하세요"
+            placeholder={
+              reviewMode === "needs_fix" ? "수정이 필요한 내용을 입력하세요" : "코멘트 (선택)"
+            }
             value={comment}
             onChange={(e) => setComment(e.target.value)}
           />
           {error && <div className="error-text">{error}</div>}
           <div className="confirm-review-panel-actions">
-            <button type="button" className="btn btn-ghost btn-sm" disabled={busy} onClick={() => act("needs_fix")}>
-              수정요청
+            <button
+              type="button"
+              className="btn btn-ghost btn-sm"
+              disabled={busy}
+              onClick={() => {
+                setReviewMode(null);
+                setComment("");
+                setError(null);
+              }}
+            >
+              취소
             </button>
-            <button type="button" className="btn btn-primary btn-sm" disabled={busy} onClick={() => act("approved")}>
-              컨펌
+            <button
+              type="button"
+              className="btn btn-primary btn-sm"
+              disabled={busy}
+              onClick={() => act(reviewMode)}
+            >
+              {reviewMode === "needs_fix" ? "수정요청" : "컨펌"}
             </button>
           </div>
         </div>
