@@ -327,8 +327,12 @@
 }
 
 .confirm-box-author-name {
+  font-size: 14.5px;
   font-weight: 600;
   color: var(--ink-muted);
+  background: var(--surface-sunken);
+  padding: 4px 10px;
+  border-radius: 6px;
 }
 
 .confirm-box-dates {

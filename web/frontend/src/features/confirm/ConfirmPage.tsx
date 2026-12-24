@@ -386,8 +386,8 @@ function RequestCard({
       <div className="confirm-box-head">
         <div className="confirm-box-meta-line">
           <span className={`confirm-badge-type ${request.job_type}`}>{JOB_TYPE_LABEL[request.job_type]}</span>
-          <span className={`confirm-badge-status ${request.status}`}>{STATUS_LABEL[request.status]}</span>
           <span className="confirm-box-author-name">{request.requester_name}</span>
+          <span className={`confirm-badge-status ${request.status}`}>{STATUS_LABEL[request.status]}</span>
         </div>
         <div className="confirm-box-head-right">
           <button
