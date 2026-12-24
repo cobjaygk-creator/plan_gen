@@ -264,6 +264,12 @@
   gap: var(--sp-2);
 }
 
+/* 날짜 그룹끼리는 기본 섹션 간격(12px)만으로는 구분이 잘 안 보여
+   30px을 더 띄운다. 첫 그룹은 그대로 둔다. */
+.confirm-group + .confirm-group {
+  margin-top: 30px;
+}
+
 .confirm-group-head h2 {
   margin: 0;
   font-size: var(--fs-body);

@@ -615,7 +615,7 @@ export function ConfirmPage() {
   const { user, loading: authLoading } = useAuth();
   const isReviewer = user?.role === "reviewer";
 
-  const [searchParams] = useSearchParams();
+  const [searchParams, setSearchParams] = useSearchParams();
   const initialTabParam = searchParams.get("tab");
 
   const [requests, setRequests] = useState<ConfirmRequest[]>([]);
@@ -631,6 +631,18 @@ export function ConfirmPage() {
   );
 
   const tabs = isReviewer ? REVIEWER_TABS : REQUESTER_TABS;
+
+  // 탭을 클릭해도 URL의 ?tab=은 바뀌지 않아 새로고침하면 항상 첫 탭으로
+  // 되돌아갔다 — filter가 바뀔 때마다 URL에 반영해 새로고침해도 같은
+  // 탭이 유지되게 한다. 히스토리는 쌓지 않는다(replace).
+  useEffect(() => {
+    setSearchParams((prev) => {
+      const next = new URLSearchParams(prev);
+      next.set("tab", filter);
+      return next;
+    }, { replace: true });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [filter]);
 
   // 작성/수정/재제출 폼을 열 때 브라우저 히스토리에 더미 항목을 하나
   // 쌓아둔다 — 이러면 폼이 열린 상태에서 뒤로가기를 눌렀을 때 전혀
