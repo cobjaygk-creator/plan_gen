@@ -32,6 +32,31 @@ function formatDateTime(value: string): string {
   }).format(new Date(value));
 }
 
+const PAGE_SIZE = 16;
+
+// 자정 기준 일수 차이 — 시각은 무시하고 "오늘/어제/2일전"을 달력 날짜로
+// 가른다.
+function daysAgo(value: string): number {
+  const startOfDay = (d: Date) => new Date(d.getFullYear(), d.getMonth(), d.getDate()).getTime();
+  return Math.round((startOfDay(new Date()) - startOfDay(new Date(value))) / 86_400_000);
+}
+
+// 컨펌완료 건을 "언제 처리됐는지" 기준으로 묶으려면 등록일(created_at)이
+// 아니라 실제 컨펌 처리 시각이 필요하다 — 마지막 비취소 컨펌완료 이력을
+// 찾고, 없으면(이론상 approved인데 기록이 없는 경우) updated_at으로 대체.
+function approvedAt(request: ConfirmRequest): string {
+  const last = [...request.reviews].reverse().find((r) => !r.reverted && r.action === "approved");
+  return last ? last.created_at : request.updated_at;
+}
+
+function approvedBucket(request: ConfirmRequest): 0 | 1 | 2 | 3 {
+  const d = daysAgo(approvedAt(request));
+  if (d <= 0) return 0;
+  if (d === 1) return 1;
+  if (d === 2) return 2;
+  return 3;
+}
+
 // 폼은 세 가지 쓰임새로 재사용된다 — 새로 작성(create, 저장하면 초안),
 // 초안 수정(edit-draft, 저장해도 여전히 초안), 반려 건 재승인 요청
 // (resubmit, 저장하면 바로 대기 상태로 올라간다). 버튼 문구와 제출 동작이
@@ -598,6 +623,9 @@ export function ConfirmPage() {
   const [form, setForm] = useState<FormState | null>(null);
   const [submitting, setSubmitting] = useState(false);
   const [formError, setFormError] = useState<string | null>(null);
+  // 섹션(탭, 컨펌완료는 날짜 그룹)별로 "더보기"를 눌러 몇 개까지 펼쳤는지
+  // 기억한다 — 키에 없으면 기본 PAGE_SIZE.
+  const [visibleCounts, setVisibleCounts] = useState<Record<string, number>>({});
   const [filter, setFilter] = useState<StatusFilter>(
     isStatusFilter(initialTabParam) ? initialTabParam : "unapproved",
   );
@@ -721,6 +749,55 @@ export function ConfirmPage() {
 
   const filtered = requests.filter((r) => matchesFilter(r, filter));
 
+  function cardPropsFor(request: ConfirmRequest) {
+    return {
+      request,
+      canReview: isReviewer,
+      onReviewed: handleReviewed,
+      onEditDraft: !isReviewer && request.status === "draft" ? () => startEditDraft(request) : null,
+      onResubmit: !isReviewer && request.requester_id === user?.id ? () => startResubmit(request) : null,
+      onSubmitDraft: !isReviewer && request.status === "draft" ? () => handleSubmitDraft(request.id) : null,
+      onDelete:
+        !isReviewer && (request.status === "draft" || request.status === "needs_fix")
+          ? () => handleDelete(request.id)
+          : null,
+    };
+  }
+
+  // 한 섹션(탭 전체, 또는 컨펌완료의 날짜 그룹 하나)을 그리드 + "더보기"로
+  // 렌더링한다. key로 펼친 개수를 따로 기억해 섹션마다 독립적으로
+  // 더보기가 동작한다.
+  function renderSection(key: string, items: ConfirmRequest[], heading?: string) {
+    if (items.length === 0) return null;
+    const visible = visibleCounts[key] ?? PAGE_SIZE;
+    const shown = items.slice(0, visible);
+    const remaining = items.length - shown.length;
+    return (
+      <div className="confirm-group" key={key}>
+        {heading && (
+          <div className="confirm-group-head">
+            <h2>{heading}</h2>
+            <span className="confirm-section-count">{items.length}건</span>
+          </div>
+        )}
+        <div className="confirm-box-grid">
+          {shown.map((request) => (
+            <RequestCard key={request.id} {...cardPropsFor(request)} />
+          ))}
+        </div>
+        {remaining > 0 && (
+          <button
+            type="button"
+            className="btn btn-ghost btn-sm confirm-load-more"
+            onClick={() => setVisibleCounts((prev) => ({ ...prev, [key]: visible + PAGE_SIZE }))}
+          >
+            더보기 ({remaining}건 더 있음)
+          </button>
+        )}
+      </div>
+    );
+  }
+
   return (
     <div className="confirm-page">
       <div className="confirm-head">
@@ -758,30 +835,31 @@ export function ConfirmPage() {
           <div className="confirm-empty">아직 등록된 요청이 없습니다.</div>
         ) : filtered.length === 0 ? (
           <div className="confirm-empty">해당하는 요청이 없습니다.</div>
+        ) : filter === "approved" ? (
+          <>
+            {renderSection(
+              "approved-0",
+              filtered.filter((r) => approvedBucket(r) === 0),
+              "오늘",
+            )}
+            {renderSection(
+              "approved-1",
+              filtered.filter((r) => approvedBucket(r) === 1),
+              "어제",
+            )}
+            {renderSection(
+              "approved-2",
+              filtered.filter((r) => approvedBucket(r) === 2),
+              "2일전",
+            )}
+            {renderSection(
+              "approved-rest",
+              filtered.filter((r) => approvedBucket(r) === 3),
+              "전체",
+            )}
+          </>
         ) : (
-          <div className="confirm-box-grid">
-            {filtered
-              .map((request) => (
-                <RequestCard
-                  key={request.id}
-                  request={request}
-                  canReview={isReviewer}
-                  onReviewed={handleReviewed}
-                  onEditDraft={
-                    !isReviewer && request.status === "draft" ? () => startEditDraft(request) : null
-                  }
-                  onResubmit={!isReviewer && request.requester_id === user?.id ? () => startResubmit(request) : null}
-                  onSubmitDraft={
-                    !isReviewer && request.status === "draft" ? () => handleSubmitDraft(request.id) : null
-                  }
-                  onDelete={
-                    !isReviewer && (request.status === "draft" || request.status === "needs_fix")
-                      ? () => handleDelete(request.id)
-                      : null
-                  }
-                />
-              ))}
-          </div>
+          renderSection(filter, filtered)
         )}
       </div>
     </div>

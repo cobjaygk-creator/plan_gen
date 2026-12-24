@@ -250,6 +250,30 @@
   font-variant-numeric: tabular-nums;
 }
 
+/* 컨펌완료 탭의 날짜 그룹(오늘/어제/2일전/전체) — 그룹별로 독립된
+   그리드 + 더보기를 둔다. */
+.confirm-group {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-3);
+}
+
+.confirm-group-head {
+  display: flex;
+  align-items: baseline;
+  gap: var(--sp-2);
+}
+
+.confirm-group-head h2 {
+  margin: 0;
+  font-size: var(--fs-body);
+  font-weight: 700;
+}
+
+.confirm-load-more {
+  align-self: center;
+}
+
 /* ---------------- 박스(카드) 그리드 ---------------- */
 .confirm-box-grid {
   display: grid;
