@@ -16,7 +16,8 @@ router = APIRouter(prefix="/confirm-requests", tags=["confirm"])
 class ConfirmRequestCreate(BaseModel):
     task_name: str = Field(min_length=1, max_length=255)
     task_url: str | None = Field(default=None, max_length=1000)
-    file_path: str | None = Field(default=None, max_length=500)
+    # 프런트에서 최대 3개까지 줄바꿈으로 join해 보낸다("500*3 + 줄바꿈 2개" 여유).
+    file_path: str | None = Field(default=None, max_length=1600)
     memo: str | None = None
     job_type: ConfirmJobType | None = None
 

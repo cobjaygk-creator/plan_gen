@@ -49,7 +49,7 @@ class ConfirmRequest(Base):
     job_type: Mapped[str] = mapped_column(String(20))
     task_name: Mapped[str] = mapped_column(String(255))
     task_url: Mapped[str | None] = mapped_column(String(1000), nullable=True)
-    file_path: Mapped[str | None] = mapped_column(String(500), nullable=True)
+    file_path: Mapped[str | None] = mapped_column(String(1600), nullable=True)
     memo: Mapped[str | None] = mapped_column(Text, nullable=True)
     status: Mapped[str] = mapped_column(String(20), default=ConfirmStatus.PENDING.value, index=True)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=_utcnow)

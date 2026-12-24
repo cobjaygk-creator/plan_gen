@@ -32,7 +32,10 @@ BENCHMARK_DATA_DIR.mkdir(parents=True, exist_ok=True)
 # should rely on.
 SESSION_SECRET_KEY = os.environ.get("SESSION_SECRET_KEY", "dev-only-insecure-secret-change-me")
 SESSION_COOKIE_NAME = "plan_gen_session"
-SESSION_MAX_AGE_SECONDS = 60 * 60 * 24 * 7  # 7 days
+# deps.py가 매 요청마다 세션을 다시 써서 이 시계를 밀어주는 슬라이딩
+# 방식이라, 꾸준히 쓰는 한 사실상 로그아웃되지 않는다 — 이 값은 정말
+# 오래 손을 놓은 세션만 걸러내는 바깥쪽 한도.
+SESSION_MAX_AGE_SECONDS = 60 * 60 * 24 * 90  # 90 days
 
 # 가입 메일 인증 / 컨펌 알림 — 개인 Gmail 계정의 SMTP(앱 비밀번호)로 보낸다.
 # 회사 메일(Microsoft 365)은 관리자 권한이 없어 SMTP/Graph API를 열 수 없고,

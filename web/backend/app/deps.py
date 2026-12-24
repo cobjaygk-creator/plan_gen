@@ -14,6 +14,12 @@ def get_current_user(request: Request, db: Session = Depends(get_db)) -> User:
     if user is None:
         request.session.clear()  # stale session pointing at a deleted account
         raise HTTPException(status.HTTP_401_UNAUTHORIZED, "로그인이 필요합니다.")
+    # SessionMiddleware는 session이 "변경"된 요청에만 쿠키를 다시 써서
+    # 서명 타임스탬프와 만료 시계를 갱신한다 — 그냥 읽기만 하면 로그인한
+    # 순간부터 고정된 SESSION_MAX_AGE_SECONDS 뒤에 무조건 로그아웃된다.
+    # 매 요청마다 다시 써서, 계속 쓰는 동안은 세션이 갱신되는 슬라이딩
+    # 방식으로 만든다(완전히 손을 놓은 세션만 그 뒤로 만료된다).
+    request.session["user_id"] = user_id
     return user
 
 
@@ -47,4 +53,6 @@ def get_current_user_optional(request: Request, db: Session = Depends(get_db)) -
     user = db.get(User, user_id)
     if user is None:
         request.session.clear()
+        return None
+    request.session["user_id"] = user_id  # get_current_user와 동일한 슬라이딩 갱신
     return user

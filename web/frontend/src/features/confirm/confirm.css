@@ -136,6 +136,28 @@
   box-shadow: 0 0 0 3px var(--accent-soft);
 }
 
+.confirm-field-extra-input {
+  margin-top: var(--sp-1);
+}
+
+/* 파일 경로가 여러 개일 때 보여주는 팝업 목록 */
+.confirm-path-item {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--sp-2);
+  padding: var(--sp-2) var(--sp-3);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  margin-bottom: var(--sp-2);
+}
+
+.confirm-path-text {
+  font-size: 13px;
+  color: var(--ink);
+  word-break: break-all;
+}
+
 /* ---------------- 현황판: 단일 패널 + 세로 구분선 ---------------- */
 .confirm-dashboard {
   display: flex;

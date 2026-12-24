@@ -63,13 +63,30 @@ function approvedBucket(request: ConfirmRequest): 0 | 1 | 2 | 3 {
 // 쓰임새마다 달라 mode로 구분한다.
 type FormMode = "create" | "edit-draft" | "resubmit";
 
+// 파일 경로는 최대 3개까지 등록할 수 있다 — DB/API는 여전히 file_path
+// 문자열 하나라서, 줄바꿈으로 join/split해 배열처럼 다룬다(백엔드 스키마
+// 변경 없이 프런트에서만 "최대 3개" UI를 얹는 방식).
+const MAX_FILE_PATHS = 3;
+type FilePaths = string[];
+
+function filePathsFromString(value: string | null): FilePaths {
+  const paths = (value ?? "").split("\n").map((p) => p.trim()).filter(Boolean);
+  const padded = [...paths];
+  while (padded.length < MAX_FILE_PATHS) padded.push("");
+  return padded.slice(0, MAX_FILE_PATHS);
+}
+
+function filePathsToString(paths: FilePaths): string {
+  return paths.map((p) => p.trim()).filter(Boolean).join("\n");
+}
+
 interface FormState {
   mode: FormMode;
   id: number | null; // create면 null
   job_type: ConfirmJobType;
   task_name: string;
   task_url: string;
-  file_path: string;
+  file_paths: FilePaths;
   memo: string;
   // 팀장이 이 건을 반려하며 남긴 코멘트 — 재제출 폼에서만 참고용으로
   // 읽기 전용 표시한다. 폼 제출 바디에는 포함되지 않는다.
@@ -83,8 +100,8 @@ function lastActiveNeedsFixComment(request: ConfirmRequest): string | null {
 
 function emptyForm(defaultJobType: ConfirmJobType): FormState {
   return {
-    mode: "create", id: null, job_type: defaultJobType, task_name: "", task_url: "", file_path: "",
-    memo: "", reviewComment: null,
+    mode: "create", id: null, job_type: defaultJobType, task_name: "", task_url: "",
+    file_paths: filePathsFromString(null), memo: "", reviewComment: null,
   };
 }
 
@@ -95,7 +112,7 @@ function requestToForm(request: ConfirmRequest, mode: FormMode): FormState {
     job_type: request.job_type,
     task_name: request.task_name,
     task_url: request.task_url ?? "",
-    file_path: request.file_path ?? "",
+    file_paths: filePathsFromString(request.file_path),
     // 재제출(resubmit)은 반려 사유를 반영해 다시 작업한 뒤 올리는 것이라
     // 이전 메모를 그대로 들고 오면 안 지운 채 섞여 버린다 — 새로 쓰게
     // 비운다. 초안 수정(edit-draft)은 그대로 이어서 고치는 거라 유지.
@@ -158,15 +175,24 @@ function RequestForm({
           onChange={(e) => onChange({ ...form, task_url: workUrlFromNumber(e.target.value) })}
           placeholder="23367"
           inputMode="numeric"
+          required
         />
       </div>
       <div className="confirm-field">
         <label>파일 경로</label>
-        <input
-          value={form.file_path}
-          onChange={(e) => onChange({ ...form, file_path: e.target.value })}
-          placeholder="/project/assets/banner.psd"
-        />
+        {form.file_paths.map((path, i) => (
+          <input
+            key={i}
+            value={path}
+            onChange={(e) => {
+              const next = [...form.file_paths];
+              next[i] = e.target.value;
+              onChange({ ...form, file_paths: next });
+            }}
+            placeholder={i === 0 ? "/project/assets/banner.psd" : `파일 경로 ${i + 1}`}
+            className={i > 0 ? "confirm-field-extra-input" : undefined}
+          />
+        ))}
       </div>
       <div className="confirm-field">
         <label>메모 (선택)</label>
@@ -198,6 +224,38 @@ const HISTORY_ACTION_LABEL: Record<ConfirmReview["action"], string> = {
 type HistoryEntry =
   | { kind: "submitted"; created_at: string; requester_name: string }
   | { kind: "review"; review: ConfirmReview };
+
+function FilePathsModal({
+  paths, onCopy, copied, onClose,
+}: {
+  paths: string[];
+  onCopy: (path: string) => void;
+  copied: boolean;
+  onClose: () => void;
+}) {
+  return (
+    <div className="confirm-modal-overlay" onClick={onClose}>
+      <div className="confirm-modal" onClick={(e) => e.stopPropagation()}>
+        <div className="confirm-modal-head">
+          <h3>파일 경로</h3>
+          <button type="button" className="confirm-modal-close" onClick={onClose} aria-label="닫기">
+            ✕
+          </button>
+        </div>
+        <div className="confirm-modal-body">
+          {paths.map((path, i) => (
+            <div key={i} className="confirm-path-item">
+              <span className="confirm-path-text">{path}</span>
+              <button type="button" className="btn btn-ghost btn-sm" onClick={() => onCopy(path)}>
+                {copied ? "복사됨" : "복사"}
+              </button>
+            </div>
+          ))}
+        </div>
+      </div>
+    </div>
+  );
+}
 
 function HistoryModal({ request, onClose }: { request: ConfirmRequest; onClose: () => void }) {
   // "이 요청이 언제 시작돼 어떤 과정을 거쳤는지"를 보여준다 — reviews에는
@@ -272,6 +330,8 @@ function RequestCard({
   const [error, setError] = useState<string | null>(null);
   const [copied, setCopied] = useState(false);
   const [showHistory, setShowHistory] = useState(false);
+  const [showPaths, setShowPaths] = useState(false);
+  const paths = filePathsFromString(request.file_path).filter(Boolean);
 
   function copyPathLegacy(path: string): boolean {
     // navigator.clipboard는 https(또는 localhost)에서만 동작한다 — 운영
@@ -415,9 +475,14 @@ function RequestCard({
               업무 바로가기 ↗
             </a>
           )}
-          {request.file_path && (
-            <button type="button" className="btn btn-ghost btn-sm" onClick={() => copyPath(request.file_path!)}>
+          {paths.length === 1 && (
+            <button type="button" className="btn btn-ghost btn-sm" onClick={() => copyPath(paths[0])}>
               {copied ? "경로 복사됨" : "경로 복사"}
+            </button>
+          )}
+          {paths.length > 1 && (
+            <button type="button" className="btn btn-ghost btn-sm" onClick={() => setShowPaths(true)}>
+              경로 복사 ({paths.length})
             </button>
           )}
         </div>
@@ -522,6 +587,14 @@ function RequestCard({
         </div>
       )}
       {showHistory && <HistoryModal request={request} onClose={() => setShowHistory(false)} />}
+      {showPaths && (
+        <FilePathsModal
+          paths={paths}
+          onCopy={copyPath}
+          copied={copied}
+          onClose={() => setShowPaths(false)}
+        />
+      )}
     </div>
   );
 }
@@ -704,8 +777,13 @@ export function ConfirmPage() {
 
   async function handleSubmitForm() {
     if (!form) return;
-    if (!form.task_url.trim() && !form.file_path.trim()) {
-      setFormError("업무번호 또는 파일 경로 중 하나는 입력해야 합니다.");
+    if (!form.task_url.trim()) {
+      setFormError("업무번호를 입력해야 합니다.");
+      return;
+    }
+    const filePath = filePathsToString(form.file_paths);
+    if (!filePath) {
+      setFormError("파일 경로를 최소 1개 입력해야 합니다.");
       return;
     }
     setSubmitting(true);
@@ -713,7 +791,7 @@ export function ConfirmPage() {
     const body = {
       task_name: form.task_name.trim(),
       task_url: form.task_url.trim() || undefined,
-      file_path: form.file_path.trim() || undefined,
+      file_path: filePath,
       memo: form.memo.trim() || undefined,
       job_type: form.job_type,
     };
