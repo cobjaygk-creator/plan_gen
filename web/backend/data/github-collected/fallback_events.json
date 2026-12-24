@@ -132,7 +132,7 @@
       "published_on": "2026-12-16",
       "status": "ongoing",
       "event_format": "full_page",
-      "collected_at": "2026-12-23T02:24:24.988762+00:00"
+      "collected_at": "2026-12-24T02:40:39.864681+00:00"
     },
     {
       "publisher": "AtoZ Games",
@@ -145,7 +145,7 @@
       "published_on": "2026-12-15",
       "status": "ongoing",
       "event_format": "full_page",
-      "collected_at": "2026-12-23T02:24:24.988762+00:00"
+      "collected_at": "2026-12-24T02:40:39.864681+00:00"
     },
     {
       "publisher": "AtoZ Games",
@@ -158,7 +158,33 @@
       "published_on": null,
       "status": "ongoing",
       "event_format": "full_page",
-      "collected_at": "2026-12-23T02:24:24.988762+00:00"
+      "collected_at": "2026-12-24T02:40:39.864681+00:00"
+    },
+    {
+      "publisher": "AtoZ Games",
+      "game": "거상",
+      "title": "거상 안전 지킴이",
+      "event_url": "https://www.gersang.co.kr/event/2024/20240729_Safety/",
+      "hero_image_url": "https://www.gersang.co.kr/event/2024/20240729_Safety/img/1920x610.jpg",
+      "starts_on": null,
+      "ends_on": null,
+      "published_on": null,
+      "status": "ongoing",
+      "event_format": "full_page",
+      "collected_at": "2026-12-24T02:40:39.864681+00:00"
+    },
+    {
+      "publisher": "AtoZ Games",
+      "game": "거상",
+      "title": "추천서버 혜택",
+      "event_url": "http://www.gersang.co.kr/main/index.gs",
+      "hero_image_url": "https://www.gersang.co.kr/event/2024/20240326_3E5vE5/img/1920x610.jpg",
+      "starts_on": null,
+      "ends_on": null,
+      "published_on": null,
+      "status": "ongoing",
+      "event_format": "full_page",
+      "collected_at": "2026-12-24T02:40:39.864681+00:00"
     }
   ],
   "더 파이널스": [
@@ -235,6 +261,32 @@
     {
       "publisher": "NEOPLE",
       "game": "던전앤파이터",
+      "title": "태초 로드 : 비틀린 조율의 경계 탐색",
+      "event_url": "https://df.nexon.com/community/news/event/\\/pg/primevalroad",
+      "hero_image_url": "https://bbscdn.df.nexon.com/data6/commu/202612/a2e6ba00-a10a-eec5-c2f6-25cbe6d9d1a3.jpg",
+      "starts_on": "2026-12-24",
+      "ends_on": "2027-01-28",
+      "published_on": "2026-12-24",
+      "status": "ongoing",
+      "event_format": "board",
+      "collected_at": "2026-12-24T02:40:41.418742+00:00"
+    },
+    {
+      "publisher": "NEOPLE",
+      "game": "던전앤파이터",
+      "title": "마도구 체스 게임(feat. 이키 더 비키)",
+      "event_url": "https://df.nexon.com/pg/chessgame",
+      "hero_image_url": "https://bbscdn.df.nexon.com/data6/commu/202612/5442d155-1131-0470-46cd-edb990910076.jpg",
+      "starts_on": "2026-12-24",
+      "ends_on": "2027-01-28",
+      "published_on": "2026-12-24",
+      "status": "ongoing",
+      "event_format": "full_page",
+      "collected_at": "2026-12-24T02:40:41.418742+00:00"
+    },
+    {
+      "publisher": "NEOPLE",
+      "game": "던전앤파이터",
       "title": "제국 전쟁 업데이트 프리뷰",
       "event_url": "https://df.nexon.com/community/news/event/\\/pg/returntoaradmmxxvii",
       "hero_image_url": "https://bbscdn.df.nexon.com/data6/commu/202612/bee0aaad-ceef-5ad8-47f8-416086b96910.jpg",
@@ -243,7 +295,7 @@
       "published_on": "2026-12-18",
       "status": "ongoing",
       "event_format": "board",
-      "collected_at": "2026-12-23T02:24:27.732615+00:00"
+      "collected_at": "2026-12-24T02:40:41.418742+00:00"
     },
     {
       "publisher": "NEOPLE",
@@ -256,7 +308,7 @@
       "published_on": "2026-12-18",
       "status": "ongoing",
       "event_format": "board",
-      "collected_at": "2026-12-23T02:24:27.732615+00:00"
+      "collected_at": "2026-12-24T02:40:41.418742+00:00"
     },
     {
       "publisher": "NEOPLE",
@@ -269,7 +321,7 @@
       "published_on": "2026-12-18",
       "status": "ongoing",
       "event_format": "board",
-      "collected_at": "2026-12-23T02:24:27.732615+00:00"
+      "collected_at": "2026-12-24T02:40:41.418742+00:00"
     },
     {
       "publisher": "NEOPLE",
@@ -282,7 +334,7 @@
       "published_on": "2026-12-18",
       "status": "ongoing",
       "event_format": "board",
-      "collected_at": "2026-12-23T02:24:27.732615+00:00"
+      "collected_at": "2026-12-24T02:40:41.418742+00:00"
     },
     {
       "publisher": "NEOPLE",
@@ -295,7 +347,7 @@
       "published_on": "2026-12-17",
       "status": "ongoing",
       "event_format": "board",
-      "collected_at": "2026-12-23T02:24:27.732615+00:00"
+      "collected_at": "2026-12-24T02:40:41.418742+00:00"
     },
     {
       "publisher": "NEOPLE",
@@ -308,7 +360,7 @@
       "published_on": "2026-12-10",
       "status": "ongoing",
       "event_format": "board",
-      "collected_at": "2026-12-23T02:24:27.732615+00:00"
+      "collected_at": "2026-12-24T02:40:41.418742+00:00"
     },
     {
       "publisher": "NEOPLE",
@@ -321,7 +373,7 @@
       "published_on": "2026-12-10",
       "status": "ongoing",
       "event_format": "board",
-      "collected_at": "2026-12-23T02:24:27.732615+00:00"
+      "collected_at": "2026-12-24T02:40:41.418742+00:00"
     },
     {
       "publisher": "NEOPLE",
@@ -330,24 +382,11 @@
       "event_url": "https://df.nexon.com/community/news/event/\\/pg/attendance26",
       "hero_image_url": "https://bbscdn.df.nexon.com/data6/commu/202611/31ac986f-0b89-5e8b-9f1e-2baa2351e170.jpg",
       "starts_on": "2026-11-26",
-      "ends_on": "2026-12-31",
+      "ends_on": "2027-01-28",
       "published_on": "2026-11-26",
       "status": "ongoing",
       "event_format": "board",
-      "collected_at": "2026-12-23T02:24:27.732615+00:00"
-    },
-    {
-      "publisher": "NEOPLE",
-      "game": "던전앤파이터",
-      "title": "최후의 결전에서 왕좌를 탈환하라!",
-      "event_url": "https://df.nexon.com/community/news/event/\\/pg/thronesofthefinal",
-      "hero_image_url": "https://bbscdn.df.nexon.com/data6/commu/202611/bc2e1e65-c455-2ff2-eda8-c02b2214fc83.jpg",
-      "starts_on": "2026-11-26",
-      "ends_on": "2026-12-24",
-      "published_on": "2026-11-26",
-      "status": "ongoing",
-      "event_format": "board",
-      "collected_at": "2026-12-23T02:24:27.732615+00:00"
+      "collected_at": "2026-12-24T02:40:41.418742+00:00"
     },
     {
       "publisher": "NEOPLE",
@@ -356,11 +395,11 @@
       "event_url": "https://df.nexon.com/community/news/event/\\/pg/eightgift",
       "hero_image_url": "https://bbscdn.df.nexon.com/data6/commu/202611/9837fee1-51e4-b36a-ea84-92724805ed35.jpg",
       "starts_on": "2026-11-12",
-      "ends_on": "2026-12-31",
+      "ends_on": "2027-01-28",
       "published_on": "2026-11-12",
       "status": "ongoing",
       "event_format": "board",
-      "collected_at": "2026-12-23T02:24:27.732615+00:00"
+      "collected_at": "2026-12-24T02:40:41.418742+00:00"
     },
     {
       "publisher": "NEOPLE",
@@ -369,11 +408,11 @@
       "event_url": "https://df.nexon.com/community/news/event/\\/pg/winterboostup",
       "hero_image_url": "https://bbscdn.df.nexon.com/data6/commu/202611/e020b211-9121-9ccc-0dfa-0d49d8dbd0c4.jpg",
       "starts_on": "2026-11-12",
-      "ends_on": "2026-12-31",
+      "ends_on": "2027-01-28",
       "published_on": "2026-11-12",
       "status": "ongoing",
       "event_format": "board",
-      "collected_at": "2026-12-23T02:24:27.732615+00:00"
+      "collected_at": "2026-12-24T02:40:41.418742+00:00"
     },
     {
       "publisher": "NEOPLE",
@@ -382,11 +421,11 @@
       "event_url": "https://df.nexon.com/community/news/event/\\/pg/expedition",
       "hero_image_url": "https://bbscdn.df.nexon.com/data6/commu/202611/2a8549f7-e3d2-e331-ef7a-a4279e32df0f.jpg",
       "starts_on": "2026-11-12",
-      "ends_on": "2026-12-31",
+      "ends_on": "2027-01-28",
       "published_on": "2026-11-12",
       "status": "ongoing",
       "event_format": "board",
-      "collected_at": "2026-12-23T02:24:27.732615+00:00"
+      "collected_at": "2026-12-24T02:40:41.418742+00:00"
     },
     {
       "publisher": "NEOPLE",
@@ -399,7 +438,7 @@
       "published_on": "2026-11-12",
       "status": "ongoing",
       "event_format": "board",
-      "collected_at": "2026-12-23T02:24:27.732615+00:00"
+      "collected_at": "2026-12-24T02:40:41.418742+00:00"
     },
     {
       "publisher": "NEOPLE",
@@ -412,7 +451,7 @@
       "published_on": "2026-11-12",
       "status": "ongoing",
       "event_format": "board",
-      "collected_at": "2026-12-23T02:24:27.732615+00:00"
+      "collected_at": "2026-12-24T02:40:41.418742+00:00"
     },
     {
       "publisher": "NEOPLE",
@@ -425,7 +464,7 @@
       "published_on": "2026-11-12",
       "status": "ongoing",
       "event_format": "board",
-      "collected_at": "2026-12-23T02:24:27.732615+00:00"
+      "collected_at": "2026-12-24T02:40:41.418742+00:00"
     },
     {
       "publisher": "NEOPLE",
@@ -438,7 +477,7 @@
       "published_on": "2026-11-12",
       "status": "ongoing",
       "event_format": "board",
-      "collected_at": "2026-12-23T02:24:27.732615+00:00"
+      "collected_at": "2026-12-24T02:40:41.418742+00:00"
     },
     {
       "publisher": "NEOPLE",
@@ -451,7 +490,7 @@
       "published_on": "2026-11-12",
       "status": "ongoing",
       "event_format": "board",
-      "collected_at": "2026-12-23T02:24:27.732615+00:00"
+      "collected_at": "2026-12-24T02:40:41.418742+00:00"
     },
     {
       "publisher": "NEOPLE",
@@ -464,7 +503,7 @@
       "published_on": "2026-11-12",
       "status": "ongoing",
       "event_format": "board",
-      "collected_at": "2026-12-23T02:24:27.732615+00:00"
+      "collected_at": "2026-12-24T02:40:41.418742+00:00"
     },
     {
       "publisher": "NEOPLE",
@@ -477,7 +516,7 @@
       "published_on": "2026-11-05",
       "status": "ongoing",
       "event_format": "board",
-      "collected_at": "2026-12-23T02:24:27.732615+00:00"
+      "collected_at": "2026-12-24T02:40:41.418742+00:00"
     },
     {
       "publisher": "NEOPLE",
@@ -490,7 +529,7 @@
       "published_on": "2026-11-05",
       "status": "ongoing",
       "event_format": "board",
-      "collected_at": "2026-12-23T02:24:27.732615+00:00"
+      "collected_at": "2026-12-24T02:40:41.418742+00:00"
     },
     {
       "publisher": "NEOPLE",
@@ -499,11 +538,11 @@
       "event_url": "https://df.nexon.com/community/news/event/\\/pg/fantasycombo",
       "hero_image_url": "https://bbscdn.df.nexon.com/data6/commu/202611/92b9a54f-b80d-8fb3-2900-8667510f5289.jpg",
       "starts_on": "2026-11-05",
-      "ends_on": "2026-12-31",
+      "ends_on": "2027-01-28",
       "published_on": "2026-11-05",
       "status": "ongoing",
       "event_format": "board",
-      "collected_at": "2026-12-23T02:24:27.732615+00:00"
+      "collected_at": "2026-12-24T02:40:41.418742+00:00"
     },
     {
       "publisher": "NEOPLE",
@@ -512,11 +551,11 @@
       "event_url": "https://df.nexon.com/community/news/event/\\/pg/aradpass26_s5",
       "hero_image_url": "https://bbscdn.df.nexon.com/data6/commu/202610/40008fe2-0bd5-2cc0-4271-7f9548cedb47.jpg",
       "starts_on": "2026-10-22",
-      "ends_on": "2026-12-31",
+      "ends_on": "2027-01-28",
       "published_on": "2026-10-22",
       "status": "ongoing",
       "event_format": "board",
-      "collected_at": "2026-12-23T02:24:27.732615+00:00"
+      "collected_at": "2026-12-24T02:40:41.418742+00:00"
     },
     {
       "publisher": "NEOPLE",
@@ -529,7 +568,7 @@
       "published_on": "2026-08-27",
       "status": "ongoing",
       "event_format": "board",
-      "collected_at": "2026-12-23T02:24:27.732615+00:00"
+      "collected_at": "2026-12-24T02:40:41.418742+00:00"
     }
   ]
 }
