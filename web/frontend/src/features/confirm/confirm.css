@@ -152,6 +152,12 @@
   margin-bottom: var(--sp-2);
 }
 
+.confirm-path-copy-btn {
+  flex-shrink: 0;
+  width: 56px;
+  white-space: nowrap;
+}
+
 .confirm-path-text {
   font-size: 13px;
   color: var(--ink);

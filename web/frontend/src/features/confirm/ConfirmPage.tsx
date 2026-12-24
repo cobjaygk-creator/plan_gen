@@ -226,13 +226,22 @@ type HistoryEntry =
   | { kind: "review"; review: ConfirmReview };
 
 function FilePathsModal({
-  paths, onCopy, copied, onClose,
+  paths, onCopy, onClose,
 }: {
   paths: string[];
   onCopy: (path: string) => void;
-  copied: boolean;
   onClose: () => void;
 }) {
+  // 버튼마다 따로 복사 여부를 들고 있어야 한다 — 하나로 공유하면 아무
+  // 경로나 복사해도 전체 버튼이 동시에 체크 표시로 바뀐다.
+  const [copiedIndex, setCopiedIndex] = useState<number | null>(null);
+
+  function handleCopy(i: number, path: string) {
+    onCopy(path);
+    setCopiedIndex(i);
+    setTimeout(() => setCopiedIndex((cur) => (cur === i ? null : cur)), 1500);
+  }
+
   return (
     <div className="confirm-modal-overlay" onClick={onClose}>
       <div className="confirm-modal" onClick={(e) => e.stopPropagation()}>
@@ -246,8 +255,13 @@ function FilePathsModal({
           {paths.map((path, i) => (
             <div key={i} className="confirm-path-item">
               <span className="confirm-path-text">{path}</span>
-              <button type="button" className="btn btn-ghost btn-sm" onClick={() => onCopy(path)}>
-                {copied ? "복사됨" : "복사"}
+              <button
+                type="button"
+                className="btn btn-ghost btn-sm confirm-path-copy-btn"
+                onClick={() => handleCopy(i, path)}
+                aria-label="복사"
+              >
+                {copiedIndex === i ? "✓" : "복사"}
               </button>
             </div>
           ))}
@@ -591,7 +605,6 @@ function RequestCard({
         <FilePathsModal
           paths={paths}
           onCopy={copyPath}
-          copied={copied}
           onClose={() => setShowPaths(false)}
         />
       )}
