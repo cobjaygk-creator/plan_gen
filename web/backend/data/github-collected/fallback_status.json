@@ -1,57 +1,57 @@
 {
   "테일즈위버": {
     "ok": false,
-    "checkedAt": "2026-12-24T10:26:48.470972+00:00",
+    "checkedAt": "2026-12-25T02:37:13.017028+00:00",
     "lastSuccessAt": null,
     "count": 3,
     "error": "CalledProcessError: Command '['/usr/bin/curl', '-L', '--fail', '--silent', '--show-error', '--max-time', '20', '-A', 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 Chrome/139 Safari/537.36', '-H', 'Accept-Language: ko-KR,ko;q=0.9', '-H', 'Referer: https://tales.nexon.com/', 'https://t",
-    "consecutiveFailures": 192
+    "consecutiveFailures": 193
   },
   "테일즈런너": {
     "ok": false,
-    "checkedAt": "2026-12-24T10:26:48.470972+00:00",
+    "checkedAt": "2026-12-25T02:37:13.017028+00:00",
     "lastSuccessAt": "2026-10-22T22:32:23.694629+00:00",
     "count": 6,
     "error": "HTTPError: HTTP Error 403: Forbidden",
-    "consecutiveFailures": 191
+    "consecutiveFailures": 192
   },
   "거상": {
-    "ok": false,
-    "checkedAt": "2026-12-24T10:26:48.470972+00:00",
-    "lastSuccessAt": "2026-12-24T02:40:37.050142+00:00",
+    "ok": true,
+    "checkedAt": "2026-12-25T02:37:13.017028+00:00",
+    "lastSuccessAt": "2026-12-25T02:37:13.017028+00:00",
     "count": 5,
-    "error": "URLError: <urlopen error timed out>",
-    "consecutiveFailures": 1
+    "error": null,
+    "consecutiveFailures": 0
   },
   "더 파이널스": {
     "ok": false,
-    "checkedAt": "2026-12-24T10:26:48.470972+00:00",
+    "checkedAt": "2026-12-25T02:37:13.017028+00:00",
     "lastSuccessAt": null,
     "count": 3,
     "error": "HTTPError: HTTP Error 403: Forbidden",
-    "consecutiveFailures": 192
+    "consecutiveFailures": 193
   },
   "프라시아전기": {
     "ok": false,
-    "checkedAt": "2026-12-24T10:26:48.470972+00:00",
+    "checkedAt": "2026-12-25T02:37:13.017028+00:00",
     "lastSuccessAt": null,
     "count": 0,
     "error": "RuntimeError: collector returned no candidates",
-    "consecutiveFailures": 192
+    "consecutiveFailures": 193
   },
   "사이퍼즈": {
     "ok": false,
-    "checkedAt": "2026-12-24T10:26:48.470972+00:00",
+    "checkedAt": "2026-12-25T02:37:13.017028+00:00",
     "lastSuccessAt": "2026-12-23T02:24:21.997712+00:00",
     "count": 2,
     "error": "RuntimeError: collector returned no candidates",
-    "consecutiveFailures": 3
+    "consecutiveFailures": 4
   },
   "던전앤파이터": {
     "ok": true,
-    "checkedAt": "2026-12-24T10:26:48.470972+00:00",
-    "lastSuccessAt": "2026-12-24T10:26:48.470972+00:00",
-    "count": 24,
+    "checkedAt": "2026-12-25T02:37:13.017028+00:00",
+    "lastSuccessAt": "2026-12-25T02:37:13.017028+00:00",
+    "count": 25,
     "error": null,
     "consecutiveFailures": 0
   },
