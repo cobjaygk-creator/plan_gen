@@ -69,6 +69,21 @@ function CheckIcon() {
     </svg>
   );
 }
+function UsersIcon() {
+  return (
+    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+      <circle cx="9" cy="8" r="3.2" />
+      <path d="M3 20c0-3.3 2.7-6 6-6s6 2.7 6 6M15 8.5a3 3 0 1 1 3.5 2.95M21 20c0-2.6-1.8-4.8-4.3-5.5" />
+    </svg>
+  );
+}
+function BarChartIcon() {
+  return (
+    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+      <path d="M4 20V10M12 20V4M20 20v-7" />
+    </svg>
+  );
+}
 function ChevronDown() {
   return (
     <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5">
@@ -81,11 +96,24 @@ function navClass({ isActive }: { isActive: boolean }) {
   return "lnb-item" + (isActive ? " active" : "");
 }
 
+function GroupToggle({ label, open, onClick }: { label: string; open: boolean; onClick: () => void }) {
+  return (
+    <button type="button" className="lnb-group-toggle" onClick={onClick} aria-expanded={open}>
+      <span>{label}</span>
+      <span className={"lnb-group-chevron" + (open ? " open" : "")}>
+        <ChevronDown />
+      </span>
+    </button>
+  );
+}
+
 export function AppShell() {
   const { user, logout } = useAuth();
   const navigate = useNavigate();
   const [menuOpen, setMenuOpen] = useState(false);
   const [confirmBadgeCount, setConfirmBadgeCount] = useState(0);
+  const [adminGroupOpen, setAdminGroupOpen] = useState(true);
+  const [testGroupOpen, setTestGroupOpen] = useState(true);
   const isAdmin = !!user && ADMIN_EMAILS.has(user.email);
   const isReviewer = user?.role === "reviewer";
 
@@ -174,12 +202,6 @@ export function AppShell() {
             </span>
             {"타사 사이트"}
           </NavLink>
-          <NavLink to="/quick-prototype" className={navClass}>
-            <span className="ic">
-              <LayoutIcon />
-            </span>
-            퀵 프로토타입
-          </NavLink>
           {user && (
             <NavLink to="/confirm" className={navClass}>
               <span className="ic">
@@ -191,30 +213,52 @@ export function AppShell() {
           )}
           {isAdmin && (
             <>
-              <NavLink to="/generate" className={navClass}>
-                <span className="ic">
-                  <PlusIcon />
-                </span>
-                기획서 생성
-              </NavLink>
-              <NavLink to="/history" className={navClass}>
-                <span className="ic">
-                  <HistoryIcon />
-                </span>
-                생성 이력
-              </NavLink>
-              <NavLink to="/wireframe" className={navClass}>
-                <span className="ic">
-                  <LayoutIcon />
-                </span>
-                퀵 프로토타입(J)
-              </NavLink>
-              <NavLink to="/collection-history" className={navClass}>
-                <span className="ic">
-                  <DatabaseIcon />
-                </span>
-                수집 이력
-              </NavLink>
+              <GroupToggle label="관리자" open={adminGroupOpen} onClick={() => setAdminGroupOpen((v) => !v)} />
+              {adminGroupOpen && (
+                <div className="lnb-subitems">
+                  <NavLink to="/members" className={navClass}>
+                    <span className="ic">
+                      <UsersIcon />
+                    </span>
+                    회원관리
+                  </NavLink>
+                  <NavLink to="/access-logs" className={navClass}>
+                    <span className="ic">
+                      <BarChartIcon />
+                    </span>
+                    접속 통계
+                  </NavLink>
+                  <NavLink to="/collection-history" className={navClass}>
+                    <span className="ic">
+                      <DatabaseIcon />
+                    </span>
+                    수집 이력
+                  </NavLink>
+                  <NavLink to="/history" className={navClass}>
+                    <span className="ic">
+                      <HistoryIcon />
+                    </span>
+                    생성 이력
+                  </NavLink>
+                </div>
+              )}
+              <GroupToggle label="테스트" open={testGroupOpen} onClick={() => setTestGroupOpen((v) => !v)} />
+              {testGroupOpen && (
+                <div className="lnb-subitems">
+                  <NavLink to="/wireframe" className={navClass}>
+                    <span className="ic">
+                      <LayoutIcon />
+                    </span>
+                    퀵 프로토타입
+                  </NavLink>
+                  <NavLink to="/generate" className={navClass}>
+                    <span className="ic">
+                      <PlusIcon />
+                    </span>
+                    기획서 생성
+                  </NavLink>
+                </div>
+              )}
             </>
           )}
         </div>

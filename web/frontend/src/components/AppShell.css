@@ -179,6 +179,40 @@
 .lnb-spacer {
   height: 18px;
 }
+.lnb-group-toggle {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  width: 100%;
+  padding: 9px 10px;
+  border-radius: 6px;
+  border: none;
+  background: none;
+  font-size: 13.5px;
+  font-weight: 700;
+  color: var(--ink-muted);
+  cursor: pointer;
+  margin-top: 6px;
+}
+.lnb-group-toggle:hover {
+  background: var(--surface);
+  color: var(--ink);
+}
+.lnb-group-chevron {
+  display: flex;
+  color: var(--ink-faint);
+  transition: transform 0.15s;
+}
+.lnb-group-chevron.open {
+  transform: rotate(180deg);
+}
+.lnb-subitems {
+  display: flex;
+  flex-direction: column;
+  padding-left: 14px;
+  border-left: 1px solid var(--border);
+  margin: 2px 0 2px 14px;
+}
 
 .content {
   flex: 1;

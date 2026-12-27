@@ -48,6 +48,9 @@ export const api = {
   getCollectionHistory: () => request<CollectionHistory>("/event-bench/collection-history"),
   listAccessLogs: () => request<AccessLog[]>("/auth/access-logs"),
   listSiteVisits: () => request<SiteVisit[]>("/auth/site-visits"),
+  listUsers: () => request<User[]>("/auth/users"),
+  resetUserPassword: (userId: number) =>
+    request<{ password: string }>(`/auth/users/${userId}/reset-password`, { method: "POST" }),
 
   listGenerations: () => request<Generation[]>("/generations"),
   listWireframeHistory: () => request<WireframeGeneration[]>("/wireframe/history"),

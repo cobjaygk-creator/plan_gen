@@ -243,3 +243,72 @@ def test_site_visits_are_visible_to_admin(client, make_user, db_factory, monkeyp
     assert res.status_code == 200
     paths = [row["path"] for row in res.json()]
     assert paths == ["/", "/event-bench"]  # insertion(=시간)순의 역순 — 최신순
+
+
+def test_users_list_requires_admin(client, make_user):
+    res = client.get("/auth/users")
+    assert res.status_code == 401
+
+    make_user(email="kim@team.com", password="correcthorse")
+    client.post("/auth/login", json={"email": "kim@team.com", "password": "correcthorse"})
+    res = client.get("/auth/users")
+    assert res.status_code == 403
+
+
+def test_users_list_shows_all_members_to_admin(client, make_user, monkeypatch):
+    import app.deps as deps_module
+    monkeypatch.setattr(deps_module, "ADMIN_EMAILS", {"admin@team.com"})
+
+    make_user(email="admin@team.com", password="correcthorse", name="관리자")
+    make_user(email="kim@team.com", password="correcthorse", name="김기획", is_verified=False)
+
+    client.post("/auth/login", json={"email": "admin@team.com", "password": "correcthorse"})
+    res = client.get("/auth/users")
+    assert res.status_code == 200
+    body = res.json()
+    emails = {row["email"] for row in body}
+    assert emails == {"admin@team.com", "kim@team.com"}
+    kim = next(row for row in body if row["email"] == "kim@team.com")
+    assert kim["is_verified"] is False
+    assert kim["name"] == "김기획"
+
+
+def test_reset_password_requires_admin(client, make_user):
+    target = make_user(email="kim@team.com", password="correcthorse")
+    res = client.post(f"/auth/users/{target.id}/reset-password")
+    assert res.status_code == 401
+
+    make_user(email="member@team.com", password="correcthorse")
+    client.post("/auth/login", json={"email": "member@team.com", "password": "correcthorse"})
+    res = client.post(f"/auth/users/{target.id}/reset-password")
+    assert res.status_code == 403
+
+
+def test_reset_password_issues_a_new_random_password_the_old_one_no_longer_works(client, make_user, monkeypatch):
+    import app.deps as deps_module
+    monkeypatch.setattr(deps_module, "ADMIN_EMAILS", {"admin@team.com"})
+    make_user(email="admin@team.com", password="correcthorse", name="관리자")
+    target = make_user(email="kim@team.com", password="correcthorse", name="김기획")
+
+    client.post("/auth/login", json={"email": "admin@team.com", "password": "correcthorse"})
+    res = client.post(f"/auth/users/{target.id}/reset-password")
+    assert res.status_code == 200
+    new_password = res.json()["password"]
+    assert len(new_password) == 10
+
+    client.post("/auth/logout")
+    old_login = client.post("/auth/login", json={"email": "kim@team.com", "password": "correcthorse"})
+    assert old_login.status_code == 401
+
+    new_login = client.post("/auth/login", json={"email": "kim@team.com", "password": new_password})
+    assert new_login.status_code == 200
+
+
+def test_reset_password_rejects_unknown_user(client, make_user, monkeypatch):
+    import app.deps as deps_module
+    monkeypatch.setattr(deps_module, "ADMIN_EMAILS", {"admin@team.com"})
+    make_user(email="admin@team.com", password="correcthorse", name="관리자")
+
+    client.post("/auth/login", json={"email": "admin@team.com", "password": "correcthorse"})
+    res = client.post("/auth/users/999999/reset-password")
+    assert res.status_code == 404

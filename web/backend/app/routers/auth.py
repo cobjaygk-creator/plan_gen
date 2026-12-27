@@ -1,3 +1,4 @@
+import secrets
 from datetime import timedelta
 
 from sqlalchemy import select
@@ -11,12 +12,21 @@ from ..deps import get_current_user, require_admin
 from ..mail import MailError, send_verification_email
 from ..models import AccessLog, EmailVerificationToken, SiteVisit, User, _utcnow
 from ..schemas import (
-    AccessLogOut, LoginRequest, MessageOut, RegisterRequest, ResendVerificationRequest, SiteVisitOut, UserOut,
+    AccessLogOut, LoginRequest, MessageOut, PasswordResetOut, RegisterRequest, ResendVerificationRequest,
+    SiteVisitOut, UserOut,
 )
 from ..security import hash_password, verify_password
 from ..tokens import generate_token, hash_token
 
 router = APIRouter(prefix="/auth", tags=["auth"])
+
+# 혼동하기 쉬운 문자(0/O, 1/l/I)는 빼서 관리자가 전화나 메신저로 불러줘도
+# 헷갈리지 않게 한다.
+_RANDOM_PASSWORD_ALPHABET = "abcdefghjkmnpqrstuvwxyzACDEFGHJKLMNPQRSTUVWXYZ23456789"
+
+
+def _generate_random_password(length: int = 10) -> str:
+    return "".join(secrets.choice(_RANDOM_PASSWORD_ALPHABET) for _ in range(length))
 
 _ACCESS_LOG_LIMIT = 200
 _VERIFY_TOKEN_TTL = timedelta(hours=24)
@@ -154,3 +164,23 @@ def logout(request: Request):
 @router.get("/me", response_model=UserOut)
 def me(user: User = Depends(get_current_user)):
     return user
+
+
+@router.get("/users", response_model=list[UserOut])
+def list_users(user: User = Depends(require_admin), db: Session = Depends(get_db)):
+    """회원관리 화면의 가입 회원 목록 — 이메일/이름/역할/인증여부/가입일."""
+    return db.scalars(select(User).order_by(User.created_at.desc())).all()
+
+
+@router.post("/users/{user_id}/reset-password", response_model=PasswordResetOut)
+def reset_user_password(user_id: int, admin: User = Depends(require_admin), db: Session = Depends(get_db)):
+    """관리자가 회원의 비밀번호를 난수로 초기화한다 — 새 비밀번호는 이
+    응답으로만 1회 전달되고 저장되지 않으니, 관리자가 본인에게 직접
+    전달해야 한다."""
+    target = db.get(User, user_id)
+    if target is None:
+        raise HTTPException(status.HTTP_404_NOT_FOUND, "존재하지 않는 회원입니다.")
+    new_password = _generate_random_password()
+    target.password_hash = hash_password(new_password)
+    db.commit()
+    return PasswordResetOut(password=new_password)

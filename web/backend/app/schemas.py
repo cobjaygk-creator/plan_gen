@@ -35,7 +35,14 @@ class UserOut(BaseModel):
     name: str
     role: str
     default_job_type: str
+    is_verified: bool
     created_at: datetime
+
+
+class PasswordResetOut(BaseModel):
+    # 관리자가 회원관리에서 비밀번호를 초기화할 때 그 자리에서만 보여주는
+    # 난수 비밀번호 — 저장하지 않고 이 응답으로만 1회 전달한다.
+    password: str
 
 
 class AccessLogOut(BaseModel):

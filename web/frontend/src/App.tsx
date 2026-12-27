@@ -9,6 +9,7 @@ import { DashboardPage } from "./pages/DashboardPage";
 import { GeneratePage } from "./pages/GeneratePage";
 import { HistoryPage } from "./pages/HistoryPage";
 import { AccessLogPage } from "./pages/AccessLogPage";
+import { MemberManagementPage } from "./pages/MemberManagementPage";
 import { EventBenchPage } from "./features/event-bench/EventBenchPage";
 import { PreRegistrationPage } from "./features/preregistration/PreRegistrationPage";
 import { GameSitesPage } from "./features/game-sites/GameSitesPage";
@@ -41,6 +42,7 @@ function App() {
               <Route path="history" element={<HistoryPage />} />
               <Route path="sentiment-checker" element={<SentimentCheckerPage />} />
               <Route path="access-logs" element={<AccessLogPage />} />
+              <Route path="members" element={<MemberManagementPage />} />
               <Route path="wireframe" element={<WireframePage />} />
               <Route path="collection-history" element={<CollectionHistoryPage />} />
             </Route>

@@ -96,7 +96,7 @@ def send_review_result_mail(requester_email: str, request: ConfirmRequest, comme
     else:
         body = title + '<p style="margin:0;color:#ae2e24;font-weight:700;">수정요청(반려)되었습니다.</p>'
         if comment:
-            body += comment_box("팀장 코멘트", comment)
+            body += comment_box("코멘트", comment)
         subject = f"[컨펌] 수정요청 - {request.task_name}"
     body += _confirm_link_button(_TAB_FOR_STATUS[request.status])
     _send(requester_email, subject, body)

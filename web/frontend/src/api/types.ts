@@ -4,6 +4,7 @@ export interface User {
   name: string;
   role: "member" | "reviewer";
   default_job_type: "planner" | "designer";
+  is_verified: boolean;
   created_at: string;
 }
 
