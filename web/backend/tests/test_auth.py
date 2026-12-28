@@ -312,3 +312,115 @@ def test_reset_password_rejects_unknown_user(client, make_user, monkeypatch):
     client.post("/auth/login", json={"email": "admin@team.com", "password": "correcthorse"})
     res = client.post("/auth/users/999999/reset-password")
     assert res.status_code == 404
+
+
+def _captured_reset_mail(monkeypatch):
+    sent = []
+    monkeypatch.setattr(
+        "app.routers.auth.send_password_reset_email",
+        lambda to_email, reset_url: sent.append((to_email, reset_url)),
+    )
+    return sent
+
+
+def _extract_reset_token(reset_url: str) -> str:
+    return reset_url.split("token=", 1)[1]
+
+
+def test_forgot_password_gives_the_same_reply_whether_or_not_the_account_exists(client, make_user, monkeypatch):
+    _captured_reset_mail(monkeypatch)
+    make_user(email="kim@actoz.com", password="correcthorse")
+
+    known = client.post("/auth/forgot-password", json={"email": "kim@actoz.com"})
+    unknown = client.post("/auth/forgot-password", json={"email": "nobody@actoz.com"})
+
+    assert known.status_code == unknown.status_code == 200
+    assert known.json() == unknown.json()
+
+
+def test_forgot_password_sends_a_reset_email_for_an_existing_account(client, make_user, monkeypatch):
+    sent = _captured_reset_mail(monkeypatch)
+    make_user(email="kim@actoz.com", password="correcthorse")
+
+    client.post("/auth/forgot-password", json={"email": "kim@actoz.com"})
+    assert len(sent) == 1
+    assert sent[0][0] == "kim@actoz.com"
+    assert "reset-password?token=" in sent[0][1]
+
+
+def test_forgot_password_is_rate_limited(client, make_user, monkeypatch):
+    sent = _captured_reset_mail(monkeypatch)
+    make_user(email="kim@actoz.com", password="correcthorse")
+
+    client.post("/auth/forgot-password", json={"email": "kim@actoz.com"})
+    client.post("/auth/forgot-password", json={"email": "kim@actoz.com"})
+    assert len(sent) == 1  # 두 번째는 쿨다운 안에 있어 조용히 무시됨
+
+
+def test_reset_password_changes_password_and_old_password_no_longer_works(client, make_user, monkeypatch):
+    sent = _captured_reset_mail(monkeypatch)
+    make_user(email="kim@actoz.com", password="correcthorse")
+
+    client.post("/auth/forgot-password", json={"email": "kim@actoz.com"})
+    token = _extract_reset_token(sent[0][1])
+
+    res = client.post("/auth/reset-password", json={"token": token, "new_password": "brandnew1"})
+    assert res.status_code == 200
+
+    old_login = client.post("/auth/login", json={"email": "kim@actoz.com", "password": "correcthorse"})
+    assert old_login.status_code == 401
+
+    new_login = client.post("/auth/login", json={"email": "kim@actoz.com", "password": "brandnew1"})
+    assert new_login.status_code == 200
+
+
+def test_reset_password_token_is_single_use(client, make_user, monkeypatch):
+    sent = _captured_reset_mail(monkeypatch)
+    make_user(email="kim@actoz.com", password="correcthorse")
+
+    client.post("/auth/forgot-password", json={"email": "kim@actoz.com"})
+    token = _extract_reset_token(sent[0][1])
+
+    first = client.post("/auth/reset-password", json={"token": token, "new_password": "brandnew1"})
+    assert first.status_code == 200
+
+    second = client.post("/auth/reset-password", json={"token": token, "new_password": "anotherone"})
+    assert second.status_code == 400
+
+
+def test_reset_password_rejects_unknown_token(client):
+    res = client.post("/auth/reset-password", json={"token": "not-a-real-token", "new_password": "brandnew1"})
+    assert res.status_code == 400
+
+
+def test_change_password_requires_login(client):
+    res = client.post("/auth/change-password", json={"current_password": "x", "new_password": "brandnew1"})
+    assert res.status_code == 401
+
+
+def test_change_password_rejects_wrong_current_password(client, make_user):
+    make_user(email="kim@actoz.com", password="correcthorse")
+    client.post("/auth/login", json={"email": "kim@actoz.com", "password": "correcthorse"})
+
+    res = client.post("/auth/change-password", json={"current_password": "wrongpass", "new_password": "brandnew1"})
+    assert res.status_code == 400
+
+    # 비밀번호가 바뀌지 않았어야 한다
+    client.post("/auth/logout")
+    still_old = client.post("/auth/login", json={"email": "kim@actoz.com", "password": "correcthorse"})
+    assert still_old.status_code == 200
+
+
+def test_change_password_succeeds_with_correct_current_password(client, make_user):
+    make_user(email="kim@actoz.com", password="correcthorse")
+    client.post("/auth/login", json={"email": "kim@actoz.com", "password": "correcthorse"})
+
+    res = client.post("/auth/change-password", json={"current_password": "correcthorse", "new_password": "brandnew1"})
+    assert res.status_code == 200
+
+    client.post("/auth/logout")
+    old_login = client.post("/auth/login", json={"email": "kim@actoz.com", "password": "correcthorse"})
+    assert old_login.status_code == 401
+
+    new_login = client.post("/auth/login", json={"email": "kim@actoz.com", "password": "brandnew1"})
+    assert new_login.status_code == 200

@@ -172,6 +172,9 @@ export function AppShell() {
               </button>
               {menuOpen && (
                 <div className="user-menu-popover">
+                  <button type="button" onClick={() => { setMenuOpen(false); navigate("/my-page"); }}>
+                    마이페이지
+                  </button>
                   <button type="button" onClick={() => logout()}>
                     로그아웃
                   </button>

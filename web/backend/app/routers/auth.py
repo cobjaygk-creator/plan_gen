@@ -9,11 +9,11 @@ from sqlalchemy.orm import Session
 from ..config import SIGNUP_EMAIL_DOMAIN
 from ..database import get_db
 from ..deps import get_current_user, require_admin
-from ..mail import MailError, send_verification_email
-from ..models import AccessLog, EmailVerificationToken, SiteVisit, User, _utcnow
+from ..mail import MailError, send_password_reset_email, send_verification_email
+from ..models import AccessLog, EmailVerificationToken, PasswordResetToken, SiteVisit, User, _utcnow
 from ..schemas import (
-    AccessLogOut, LoginRequest, MessageOut, PasswordResetOut, RegisterRequest, ResendVerificationRequest,
-    SiteVisitOut, UserOut,
+    AccessLogOut, ChangePasswordRequest, ForgotPasswordRequest, LoginRequest, MessageOut, PasswordResetOut,
+    RegisterRequest, ResendVerificationRequest, ResetPasswordRequest, SiteVisitOut, UserOut,
 )
 from ..security import hash_password, verify_password
 from ..tokens import generate_token, hash_token
@@ -30,6 +30,7 @@ def _generate_random_password(length: int = 10) -> str:
 
 _ACCESS_LOG_LIMIT = 200
 _VERIFY_TOKEN_TTL = timedelta(hours=24)
+_RESET_TOKEN_TTL = timedelta(hours=1)
 _RESEND_COOLDOWN = timedelta(seconds=60)
 
 
@@ -44,6 +45,22 @@ def _issue_verification_token(db: Session, user: User) -> str:
 
 def _verify_url(request: Request, token: str) -> str:
     return str(request.base_url) + f"auth/verify?token={token}"
+
+
+def _issue_password_reset_token(db: Session, user: User) -> str:
+    token = generate_token()
+    db.add(PasswordResetToken(
+        user_id=user.id, token_hash=hash_token(token), expires_at=_utcnow() + _RESET_TOKEN_TTL,
+    ))
+    db.commit()
+    return token
+
+
+def _reset_password_url(request: Request, token: str) -> str:
+    # /auth/verify와 달리 이건 백엔드 엔드포인트가 아니라 프런트 화면이라
+    # "auth/" 접두사를 붙이지 않는다 — SPA 캐치올이 index.html을 내려주고
+    # 리액트 라우터가 쿼리의 token을 읽어 폼을 그린다.
+    return str(request.base_url) + f"reset-password?token={token}"
 
 
 @router.post("/register", response_model=MessageOut, status_code=status.HTTP_201_CREATED)
@@ -184,3 +201,62 @@ def reset_user_password(user_id: int, admin: User = Depends(require_admin), db: 
     target.password_hash = hash_password(new_password)
     db.commit()
     return PasswordResetOut(password=new_password)
+
+
+@router.post("/forgot-password", response_model=MessageOut)
+def forgot_password(body: ForgotPasswordRequest, request: Request, db: Session = Depends(get_db)):
+    """resend_verification과 같은 원칙 — 계정 존재 여부를 알려주지 않게
+    항상 같은 메시지를 돌려준다. admin/team처럼 실제 메일함이 없는 계정은
+    메일을 못 보내니 조용히 아무것도 안 하고 넘어간다(그런 계정은
+    회원관리 화면에서 관리자가 초기화해야 한다)."""
+    generic = MessageOut(message="입력하신 메일로 가입된 계정이 있다면, 비밀번호 재설정 메일을 보냈습니다.")
+    email = body.email.lower()
+    user = db.query(User).filter(User.email == email).first()
+    if user is None:
+        return generic
+
+    last = (
+        db.query(PasswordResetToken)
+        .filter(PasswordResetToken.user_id == user.id)
+        .order_by(PasswordResetToken.created_at.desc())
+        .first()
+    )
+    if last is not None and _utcnow() - last.created_at < _RESEND_COOLDOWN:
+        return generic  # 너무 잦은 요청은 조용히 무시
+
+    token = _issue_password_reset_token(db, user)
+    try:
+        send_password_reset_email(user.email, _reset_password_url(request, token))
+    except MailError:
+        pass  # 발송 실패도 같은 메시지로 — 사용자는 잠시 후 다시 누르면 된다
+    return generic
+
+
+@router.post("/reset-password", response_model=MessageOut)
+def reset_password(body: ResetPasswordRequest, db: Session = Depends(get_db)):
+    record = db.query(PasswordResetToken).filter(PasswordResetToken.token_hash == hash_token(body.token)).first()
+    if record is None or record.used_at is not None or record.expires_at < _utcnow():
+        raise HTTPException(status.HTTP_400_BAD_REQUEST, "유효하지 않거나 만료된 링크입니다. 다시 요청해 주세요.")
+
+    user = db.get(User, record.user_id)
+    if user is None:
+        raise HTTPException(status.HTTP_400_BAD_REQUEST, "유효하지 않거나 만료된 링크입니다. 다시 요청해 주세요.")
+
+    record.used_at = _utcnow()
+    user.password_hash = hash_password(body.new_password)
+    db.commit()
+    return MessageOut(message="비밀번호가 변경됐습니다. 새 비밀번호로 로그인해 주세요.")
+
+
+@router.post("/change-password", response_model=MessageOut)
+def change_password(
+    body: ChangePasswordRequest, user: User = Depends(get_current_user), db: Session = Depends(get_db),
+):
+    """마이페이지에서 본인이 직접 바꾸는 경로 — 세션만으로는 부족하고
+    반드시 현재 비밀번호를 알아야 바꿀 수 있게 해서, 로그인된 채로 자리를
+    비운 PC를 남이 만져도 비밀번호를 가로채지 못하게 한다."""
+    if not verify_password(body.current_password, user.password_hash):
+        raise HTTPException(status.HTTP_400_BAD_REQUEST, "현재 비밀번호가 올바르지 않습니다.")
+    user.password_hash = hash_password(body.new_password)
+    db.commit()
+    return MessageOut(message="비밀번호가 변경됐습니다.")

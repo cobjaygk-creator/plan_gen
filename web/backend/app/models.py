@@ -138,6 +138,21 @@ class EmailVerificationToken(Base):
     used_at: Mapped[datetime | None] = mapped_column(UTCDateTime(), nullable=True)
 
 
+class PasswordResetToken(Base):
+    """"비밀번호를 잊어버렸을 때" 셀프 재설정용 1회성 토큰 —
+    EmailVerificationToken과 구조·수명이 같다(해시 저장, 계정당 여러 개
+    누적 가능, used_at으로 1회성 보장)."""
+
+    __tablename__ = "password_reset_tokens"
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True)
+    user_id: Mapped[int] = mapped_column(ForeignKey("users.id"), index=True)
+    token_hash: Mapped[str] = mapped_column(String(64), unique=True, index=True)
+    created_at: Mapped[datetime] = mapped_column(UTCDateTime(), default=_utcnow)
+    expires_at: Mapped[datetime] = mapped_column(UTCDateTime())
+    used_at: Mapped[datetime | None] = mapped_column(UTCDateTime(), nullable=True)
+
+
 class WireframeEdit(Base):
     """퀵 프로토타입 결과에 대한 사용자 수정 목록(JSON). 원본 파일은 그대로 두고 수정만 따로 보관한다."""
 

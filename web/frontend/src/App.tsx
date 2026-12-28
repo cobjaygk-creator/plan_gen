@@ -5,6 +5,9 @@ import { AppShell } from "./components/AppShell";
 import { LoginPage } from "./pages/LoginPage";
 import { SignupPage } from "./pages/SignupPage";
 import { VerifyResultPage } from "./pages/VerifyResultPage";
+import { ForgotPasswordPage } from "./pages/ForgotPasswordPage";
+import { ResetPasswordPage } from "./pages/ResetPasswordPage";
+import { MyPage } from "./pages/MyPage";
 import { DashboardPage } from "./pages/DashboardPage";
 import { GeneratePage } from "./pages/GeneratePage";
 import { HistoryPage } from "./pages/HistoryPage";
@@ -30,12 +33,15 @@ function App() {
           <Route path="/login" element={<LoginPage />} />
           <Route path="/signup" element={<SignupPage />} />
           <Route path="/verify-result" element={<VerifyResultPage />} />
+          <Route path="/forgot-password" element={<ForgotPasswordPage />} />
+          <Route path="/reset-password" element={<ResetPasswordPage />} />
           <Route element={<AppShell />}>
             <Route index element={<DashboardPage />} />
             <Route path="event-bench" element={<EventBenchPage />} />
             <Route path="game-sites" element={<GameSitesPage />} />
             <Route path="quick-prototype" element={<QuickPrototypeDemoPage />} />
             <Route path="confirm" element={<ConfirmPage />} />
+            <Route path="my-page" element={<MyPage />} />
             <Route element={<AdminRoute />}>
               <Route path="preregistrations" element={<PreRegistrationPage />} />
               <Route path="generate" element={<GeneratePage />} />
