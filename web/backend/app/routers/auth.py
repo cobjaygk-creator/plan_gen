@@ -6,7 +6,7 @@ from fastapi import APIRouter, Depends, HTTPException, Request, status
 from fastapi.responses import RedirectResponse
 from sqlalchemy.orm import Session
 
-from ..config import SIGNUP_EMAIL_DOMAIN
+from ..config import SIGNUP_ALLOWED_EMAILS, SIGNUP_EMAIL_DOMAIN
 from ..database import get_db
 from ..deps import get_current_user, require_admin
 from ..mail import MailError, send_password_reset_email, send_verification_email
@@ -68,6 +68,8 @@ def register(body: RegisterRequest, request: Request, db: Session = Depends(get_
     email = body.email.lower()
     if not email.endswith(f"@{SIGNUP_EMAIL_DOMAIN}"):
         raise HTTPException(status.HTTP_400_BAD_REQUEST, f"{SIGNUP_EMAIL_DOMAIN} 메일 주소만 가입할 수 있습니다.")
+    if SIGNUP_ALLOWED_EMAILS and email not in SIGNUP_ALLOWED_EMAILS:
+        raise HTTPException(status.HTTP_400_BAD_REQUEST, "가입이 허용된 팀원 메일이 아닙니다.")
     if db.query(User).filter(User.email == email).first() is not None:
         # 내부 직원 전용 도구라 이메일 존재 여부를 굳이 숨기지 않는다(로그인의
         # "계정 유무를 안 밝힌다" 방침과는 다른 판단 — 가입 흐름에서는 "이미

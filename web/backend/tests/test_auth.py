@@ -37,6 +37,27 @@ def test_register_sends_a_verification_email_and_creates_an_unverified_account(c
     assert user is not None and user.is_verified is False
 
 
+def test_register_rejects_emails_not_on_the_team_allowlist(client, monkeypatch):
+    _captured_mail(monkeypatch)
+    monkeypatch.setattr("app.routers.auth.SIGNUP_ALLOWED_EMAILS", {"sanso@actoz.com"})
+
+    res = client.post(
+        "/auth/register", json={"email": "kim@actoz.com", "password": "correcthorse", "name": "김기획"},
+    )
+    assert res.status_code == 400
+
+
+def test_register_allows_emails_on_the_team_allowlist(client, monkeypatch):
+    sent = _captured_mail(monkeypatch)
+    monkeypatch.setattr("app.routers.auth.SIGNUP_ALLOWED_EMAILS", {"sanso@actoz.com"})
+
+    res = client.post(
+        "/auth/register", json={"email": "Sanso@actoz.com", "password": "correcthorse", "name": "김주영"},
+    )
+    assert res.status_code == 201
+    assert len(sent) == 1
+
+
 def test_register_rejects_duplicate_email(client, make_user, monkeypatch):
     _captured_mail(monkeypatch)
     make_user(email="kim@actoz.com", password="correcthorse")

@@ -60,6 +60,15 @@ APP_BASE_URL = os.environ.get("APP_BASE_URL", "http://localhost:8000").rstrip("/
 # 자율 가입을 허용할 메일 도메인 — 그 외 도메인은 /auth/register가 거부한다.
 SIGNUP_EMAIL_DOMAIN = os.environ.get("SIGNUP_EMAIL_DOMAIN", "actoz.com")
 
+# 도메인만으로는 부족해서(같은 회사 메일이라도 팀 외부 인원이 가입할 수
+# 있었다) 실제 팀원 메일만 가입을 허용하는 화이트리스트를 추가로 둔다.
+# 빈 값(기본값)이면 이 제한을 적용하지 않는다 — 로컬 개발/테스트 환경에서
+# 임의 메일로 회원가입 테스트를 계속할 수 있어야 하기 때문. 운영 서버의
+# .env에만 실제 팀원 목록을 넣는다.
+SIGNUP_ALLOWED_EMAILS = {
+    e.strip().lower() for e in os.environ.get("SIGNUP_ALLOWED_EMAILS", "").split(",") if e.strip()
+}
+
 # 업계동향/타사 이벤트/타사 사이트는 로그인 없이 공개 열람할 수 있게 열었다
 # (get_current_user_optional 참고). 새로고침 등 실제 비용(LLM 호출)이 드는
 # 작업은 여전히 로그인을 요구하지만 이 계정으로 제한하지는 않는다 — 팀
