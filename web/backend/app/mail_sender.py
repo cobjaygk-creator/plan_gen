@@ -3,9 +3,11 @@ confirm/mail.py가 공유하는 발송 로직. GMAIL_SMTP_USER/GMAIL_SMTP_APP_PA
 없으면(로컬 개발 기본값) 실제로 보내지 않고 로그만 남긴다."""
 import logging
 import smtplib
+from email.header import Header
 from email.mime.text import MIMEText
+from email.utils import formataddr
 
-from .config import GMAIL_SMTP_APP_PASSWORD, GMAIL_SMTP_USER, MAIL_FROM
+from .config import GMAIL_SMTP_APP_PASSWORD, GMAIL_SMTP_USER, MAIL_FROM, MAIL_FROM_NAME
 
 logger = logging.getLogger(__name__)
 
@@ -28,7 +30,7 @@ def send_email(to_email: str, subject: str, html: str) -> None:
 
     message = MIMEText(html, "html", "utf-8")
     message["Subject"] = subject
-    message["From"] = MAIL_FROM
+    message["From"] = formataddr((str(Header(MAIL_FROM_NAME, "utf-8")), MAIL_FROM))
     message["To"] = to_email
 
     try:

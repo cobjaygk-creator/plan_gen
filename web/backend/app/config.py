@@ -46,6 +46,10 @@ SESSION_MAX_AGE_SECONDS = 60 * 60 * 24 * 90  # 90 days
 GMAIL_SMTP_USER = os.environ.get("GMAIL_SMTP_USER", "")
 GMAIL_SMTP_APP_PASSWORD = os.environ.get("GMAIL_SMTP_APP_PASSWORD", "")
 MAIL_FROM = os.environ.get("MAIL_FROM", GMAIL_SMTP_USER)
+# 메일 수신함에 보이는 보낸사람 표시 이름 — 발송 주소(MAIL_FROM) 자체는
+# 그대로 유지한 채 이름만 바꾼다(Gmail SMTP는 인증 계정의 주소를 그대로
+# 써야 해서, 바꿀 수 있는 건 이름뿐이다).
+MAIL_FROM_NAME = os.environ.get("MAIL_FROM_NAME", "컨펌요청")
 
 # 테스트 기간에는 실제 수신자 대신 이 주소로만 보내고, 원래 수신자가 누구였는지
 # 제목/본문에 표시한다 — 여러 명에게 실제로 다 보낼 수 없을 때 한 사람이 전부
