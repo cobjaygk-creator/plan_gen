@@ -14,10 +14,11 @@ notified_at은 "이 pending 상태에 대해 팀장에게 이미 메일을 보�
 import enum
 from datetime import datetime, timezone
 
-from sqlalchemy import Boolean, DateTime, ForeignKey, Integer, String, Text
+from sqlalchemy import Boolean, ForeignKey, Integer, String, Text
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from ..database import Base
+from ..models import UTCDateTime
 
 
 def _utcnow() -> datetime:
@@ -52,14 +53,14 @@ class ConfirmRequest(Base):
     file_path: Mapped[str | None] = mapped_column(String(1600), nullable=True)
     memo: Mapped[str | None] = mapped_column(Text, nullable=True)
     status: Mapped[str] = mapped_column(String(20), default=ConfirmStatus.PENDING.value, index=True)
-    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=_utcnow)
-    updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=_utcnow, onupdate=_utcnow)
-    notified_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+    created_at: Mapped[datetime] = mapped_column(UTCDateTime(), default=_utcnow)
+    updated_at: Mapped[datetime] = mapped_column(UTCDateTime(), default=_utcnow, onupdate=_utcnow)
+    notified_at: Mapped[datetime | None] = mapped_column(UTCDateTime(), nullable=True)
     # 컨펌대기 상태로 오래(장기 미처리) 방치됐을 때 리마인드 메일을 몇 번
     # 보냈는지가 아니라 "마지막으로 언제 리마인드했는지"만 기록한다 —
     # 등록/재제출 시 notified_at처럼 null로 되돌리지 않고, 검토가 끝나면
     # (status가 pending을 벗어나면) 더 이상 안 쓰이는 값이라 그대로 둬도 된다.
-    last_reminded_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+    last_reminded_at: Mapped[datetime | None] = mapped_column(UTCDateTime(), nullable=True)
 
     reviews: Mapped[list["ConfirmReview"]] = relationship(
         back_populates="request", order_by="ConfirmReview.created_at",
@@ -77,7 +78,7 @@ class ConfirmReview(Base):
     reviewer_id: Mapped[int] = mapped_column(ForeignKey("users.id"))
     action: Mapped[str] = mapped_column(String(20))
     comment: Mapped[str | None] = mapped_column(Text, nullable=True)
-    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=_utcnow)
+    created_at: Mapped[datetime] = mapped_column(UTCDateTime(), default=_utcnow)
     # 팀장이 "수정취소"/"컨펌취소"로 이 처리를 되돌렸는지 — 되돌려도
     # 기록은 지우지 않고 이 플래그만 세운다. 카드 본문에는 더 이상 보이지
     # 않지만(활성 처리가 아니므로) 이력 팝업에는 "취소됨"으로 계속 남는다.

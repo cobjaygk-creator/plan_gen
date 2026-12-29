@@ -828,7 +828,9 @@ export function ConfirmPage() {
   }
 
   async function handleSubmitDraft(id: number) {
+    if (!window.confirm("컨펌요청하시겠습니까?")) return;
     await api.submitConfirmRequest(id);
+    setFilter("unapproved");
     await load();
   }
 

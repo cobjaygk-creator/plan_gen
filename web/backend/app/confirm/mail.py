@@ -19,26 +19,31 @@ from .models import ConfirmRequest
 
 _ROLE_LABEL = {"reviewer": "팀장", "member": "팀원"}
 _JOB_TYPE_LABEL = {"planner": "기획", "designer": "디자인"}
+# 팀장(reviewer) 몫으로 가는 메일은 실제 계정 이메일이 "team" 같은 테스트
+# 로그인 아이디라도, 화이트리스트에 등록된 진짜 팀장 주소로 표시한다 —
+# 추후 실제 발송으로 전환하면 이 상수와 호출부를 제거할 것.
+_TEAM_LEAD_EMAIL = "sanso@actoz.com"
 
 logger = logging.getLogger(__name__)
 
 
-def _recipient_role_label(to_email: str) -> str:
-    """테스트 발송 표시용 — 실제 수신자가 어떤 역할/구분이었는지 라벨로만
-    보여준다(발송 주소 자체는 그대로 MAIL_TEST_REDIRECT_TO 한 곳으로 몰림).
-    추후 실제 발송으로 전환하면 이 함수와 호출부를 제거할 것."""
+def _recipient_display(to_email: str) -> tuple[str, str]:
+    """테스트 발송 표시용 — (표시할 주소, 역할 라벨)을 반환한다(발송 주소
+    자체는 그대로 MAIL_TEST_REDIRECT_TO 한 곳으로 몰린다). 팀장 몫이면
+    표시 주소를 _TEAM_LEAD_EMAIL로 바꿔치기하고, 그 외엔 실제 이메일을
+    그대로 보여준다."""
     db = SessionLocal()
     try:
         user = db.query(User).filter(User.email == to_email).first()
     finally:
         db.close()
     if user is None:
-        return ""
-    role = _ROLE_LABEL.get(user.role, user.role)
+        return to_email, ""
     if user.role == "reviewer":
-        return role
+        return _TEAM_LEAD_EMAIL, _ROLE_LABEL["reviewer"]
+    role = _ROLE_LABEL.get(user.role, user.role)
     job_type = _JOB_TYPE_LABEL.get(user.default_job_type, user.default_job_type)
-    return f"{role}/{job_type}"
+    return to_email, f"{role}/{job_type}"
 
 # ConfirmPage.tsx의 StatusFilter 탭 키와 맞춰 "바로가기" 링크가 정확한
 # 탭으로 열리게 한다.
@@ -61,12 +66,12 @@ def _send(to_email: str, subject: str, body_html: str) -> None:
         # 테스트 기간: 실제 수신자 대신 한 주소(MAIL_TEST_REDIRECT_TO)로 몰아
         # 보내고, 원래 수신자가 누구/어떤 역할이었는지 제목·본문에 표시만
         # 한다 — 상황별로 맞는 사람에게 전달되는지 확인하는 용도.
-        role_label = _recipient_role_label(to_email)
+        display_email, role_label = _recipient_display(to_email)
         role_suffix = f" ({role_label})" if role_label else ""
-        subject = f"[대상: {to_email}{role_suffix}] {subject}"
+        subject = f"[대상: {display_email}{role_suffix}] {subject}"
         body_html = (
             f'<p style="margin:0 0 16px;padding:10px 12px;background:#fff7e6;border-radius:8px;'
-            f'font-size:12.5px;color:#7a5b00;"><b>테스트 발송 — 원래 수신자: {to_email}{role_suffix}</b></p>{body_html}'
+            f'font-size:12.5px;color:#7a5b00;"><b>테스트 발송 — 원래 수신자: {display_email}{role_suffix}</b></p>{body_html}'
         )
         send_to = MAIL_TEST_REDIRECT_TO
     send_email(send_to, subject, render_email(preheader, body_html))
