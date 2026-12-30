@@ -125,7 +125,7 @@ def send_review_result_mail(requester_email: str, request: ConfirmRequest, comme
         body = title + '<p style="margin:0;color:#216e4e;font-weight:700;">컨펌완료 처리되었습니다.</p>'
         subject = f"[컨펌] 완료 - {request.task_name}"
     else:
-        body = title + '<p style="margin:0;color:#ae2e24;font-weight:700;">수정요청(반려)되었습니다.</p>'
+        body = title + '<p style="margin:0;color:#ae2e24;font-weight:700;">수정요청되었습니다.</p>'
         if comment:
             body += comment_box("코멘트", comment)
         subject = f"[컨펌] 수정요청 - {request.task_name}"
