@@ -76,7 +76,7 @@ export function MemberManagementPage() {
                   <td>{user.email}</td>
                   <td>{user.name}</td>
                   <td>{ROLE_LABEL[user.role]}</td>
-                  <td>{JOB_TYPE_LABEL[user.default_job_type]}</td>
+                  <td>{user.role === "reviewer" ? ROLE_LABEL.reviewer : JOB_TYPE_LABEL[user.default_job_type]}</td>
                   <td>
                     {user.is_verified ? (
                       <span className="pill ok">
