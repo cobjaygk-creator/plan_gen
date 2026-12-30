@@ -25,6 +25,14 @@ def _utcnow() -> datetime:
     return datetime.now(timezone.utc)
 
 
+def has_real_email(user: "User") -> bool:
+    """실제 메일 발송 대상 필터 — "team"/"plan"/"design" 같은 아이디 로그인
+    테스트 계정(role은 real signup과 동일해도 email 칸엔 실제 주소가 아닌
+    문자열이 들어있다)에겐 보내지 않는다. 실제 가입(화이트리스트 이메일)
+    계정만 "@"가 있는 진짜 주소 형식이라 이걸로 걸러낼 수 있다."""
+    return "@" in user.email
+
+
 class ConfirmJobType(str, enum.Enum):
     PLANNER = "planner"
     DESIGNER = "designer"

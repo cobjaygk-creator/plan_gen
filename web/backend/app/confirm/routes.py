@@ -7,7 +7,9 @@ from ..database import get_db
 from ..deps import get_current_user, require_reviewer
 from ..models import User
 from .mail import MailError, send_new_request_mail, send_request_discarded_mail, send_review_result_mail
-from .models import ConfirmJobType, ConfirmRequest, ConfirmReview, ConfirmReviewAction, ConfirmStatus
+from .models import (
+    ConfirmJobType, ConfirmRequest, ConfirmReview, ConfirmReviewAction, ConfirmStatus, has_real_email,
+)
 from .scheduler import is_within_immediate_notify_window, now_kst
 
 router = APIRouter(prefix="/confirm-requests", tags=["confirm"])
@@ -69,7 +71,7 @@ def _notify_reviewer(db: Session, request: ConfirmRequest, requester: User) -> N
     scheduler.py의 11시 종합 발송에 맡기고 여기서는 아무것도 하지 않는다."""
     if not is_within_immediate_notify_window(now_kst()):
         return
-    reviewers = db.query(User).filter(User.role == "reviewer").all()
+    reviewers = [u for u in db.query(User).filter(User.role == "reviewer").all() if has_real_email(u)]
     if not reviewers:
         return
     sent_count = 0
@@ -195,7 +197,7 @@ def delete_request(
 
     if last_reviewer_id is not None:
         reviewer = db.get(User, last_reviewer_id)
-        if reviewer is not None:
+        if reviewer is not None and has_real_email(reviewer):
             try:
                 send_request_discarded_mail(reviewer.email, task_name, user.name)
             except MailError:
@@ -252,10 +254,11 @@ def review_request(
     db.refresh(request)
 
     requester = db.get(User, request.requester_id)
-    try:
-        send_review_result_mail(requester.email, request, body.comment)
-    except MailError:
-        pass  # 검토 자체는 이미 반영됐다 — 메일 실패로 되돌리지 않는다
+    if has_real_email(requester):
+        try:
+            send_review_result_mail(requester.email, request, body.comment)
+        except MailError:
+            pass  # 검토 자체는 이미 반영됐다 — 메일 실패로 되돌리지 않는다
 
     users_by_id = {u.id: u for u in db.query(User).all()}
     return _serialize(request, requester, users_by_id)

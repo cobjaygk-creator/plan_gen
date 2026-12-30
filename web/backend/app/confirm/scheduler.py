@@ -22,7 +22,7 @@ from sqlalchemy import select
 from ..database import SessionLocal
 from ..models import User
 from .mail import MailError, send_digest_mail, send_overdue_reminder_mail
-from .models import ConfirmRequest, ConfirmStatus
+from .models import ConfirmRequest, ConfirmStatus, has_real_email
 
 logger = logging.getLogger(__name__)
 
@@ -71,7 +71,7 @@ def _run_digest_once() -> None:
             logger.info("confirm: 11:00 KST 종합 발송 대상 없음")
             return
         requesters = {u.id: u for u in db.query(User).all()}
-        reviewers = [u for u in requesters.values() if u.role == "reviewer"]
+        reviewers = [u for u in requesters.values() if u.role == "reviewer" and has_real_email(u)]
         items = [(r, requesters[r.requester_id].name) for r in pending]
         sent_count = 0
         for reviewer in reviewers:
@@ -122,7 +122,7 @@ def _run_overdue_reminder_once() -> None:
             logger.info("confirm: 장기 미처리 리마인드 대상 없음")
             return
         requesters = {u.id: u for u in db.query(User).all()}
-        reviewers = [u for u in requesters.values() if u.role == "reviewer"]
+        reviewers = [u for u in requesters.values() if u.role == "reviewer" and has_real_email(u)]
         items = [(r, requesters[r.requester_id].name) for r in overdue]
         sent_count = 0
         for reviewer in reviewers:
