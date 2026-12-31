@@ -8,7 +8,7 @@ from sqlalchemy.orm import Session
 from sqlalchemy import inspect, text
 from starlette.middleware.sessions import SessionMiddleware
 
-from .config import SESSION_COOKIE_NAME, SESSION_MAX_AGE_SECONDS, SESSION_SECRET_KEY
+from .config import CONFIRM_UPLOAD_DIR, SESSION_COOKIE_NAME, SESSION_MAX_AGE_SECONDS, SESSION_SECRET_KEY
 from .database import Base, engine, get_db
 from .media_cache import THUMBNAIL_DIR
 from .models import SiteVisit
@@ -106,6 +106,7 @@ def health():
 # 사라지는 문제가 실제로 있었다(이터널 리턴/어둠의전설에서 확인).
 THUMBNAIL_DIR.mkdir(parents=True, exist_ok=True)
 app.mount("/data/thumbnails", StaticFiles(directory=THUMBNAIL_DIR), name="thumbnails")
+app.mount("/data/confirm-uploads", StaticFiles(directory=CONFIRM_UPLOAD_DIR), name="confirm-uploads")
 
 _FRONTEND_DIST = Path(__file__).resolve().parents[2] / "frontend" / "dist"
 # 브라우저가 매 방문마다 자동으로 조용히 요청하는 경로들 — dist에 실제

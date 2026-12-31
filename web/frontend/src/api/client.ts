@@ -115,4 +115,9 @@ export const api = {
   }) => request<ConfirmRequest>(`/confirm-requests/${id}/resubmit`, { method: "POST", body: JSON.stringify(body) }),
   revertConfirmRequest: (id: number) =>
     request<ConfirmRequest>(`/confirm-requests/${id}/revert`, { method: "POST" }),
+  uploadConfirmCommentImage: (file: File) => {
+    const form = new FormData();
+    form.append("file", file);
+    return request<{ url: string }>("/confirm-requests/uploads", { method: "POST", body: form });
+  },
 };

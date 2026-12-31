@@ -1,8 +1,11 @@
-from fastapi import APIRouter, Depends, HTTPException, status
+import uuid
+
+from fastapi import APIRouter, Depends, HTTPException, UploadFile, status
 from pydantic import BaseModel, Field
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
+from ..config import CONFIRM_UPLOAD_DIR
 from ..database import get_db
 from ..deps import get_current_user, require_reviewer
 from ..models import User
@@ -13,6 +16,22 @@ from .models import (
 from .scheduler import is_within_immediate_notify_window, now_kst
 
 router = APIRouter(prefix="/confirm-requests", tags=["confirm"])
+
+_ALLOWED_IMAGE_TYPES = {"image/png", "image/jpeg", "image/gif", "image/webp"}
+_MAX_UPLOAD_BYTES = 8 * 1024 * 1024
+
+
+@router.post("/uploads")
+def upload_comment_image(file: UploadFile, _user: User = Depends(get_current_user)) -> dict:
+    if file.content_type not in _ALLOWED_IMAGE_TYPES:
+        raise HTTPException(status.HTTP_400_BAD_REQUEST, "이미지 파일(png/jpg/gif/webp)만 첨부할 수 있습니다.")
+    ext = {"image/png": "png", "image/jpeg": "jpg", "image/gif": "gif", "image/webp": "webp"}[file.content_type]
+    data = file.file.read(_MAX_UPLOAD_BYTES + 1)
+    if len(data) > _MAX_UPLOAD_BYTES:
+        raise HTTPException(status.HTTP_400_BAD_REQUEST, "이미지는 8MB 이하만 첨부할 수 있습니다.")
+    name = f"{uuid.uuid4().hex}.{ext}"
+    (CONFIRM_UPLOAD_DIR / name).write_bytes(data)
+    return {"url": f"/data/confirm-uploads/{name}"}
 
 
 class ConfirmRequestCreate(BaseModel):

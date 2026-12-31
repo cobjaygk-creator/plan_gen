@@ -12,6 +12,10 @@ BACKEND_DIR = Path(__file__).resolve().parents[1]
 DATA_DIR = BACKEND_DIR / "data"
 DATA_DIR.mkdir(exist_ok=True)
 
+# 컨펌 코멘트에 첨부하는 이미지(스샷) 저장 경로.
+CONFIRM_UPLOAD_DIR = DATA_DIR / "confirm_uploads"
+CONFIRM_UPLOAD_DIR.mkdir(exist_ok=True)
+
 # Deployment jobs can point the isolated benchmark collector at a separate
 # SQLite file. Local use keeps the original database path unchanged.
 DATABASE_URL = os.environ.get("DATABASE_URL", f"sqlite:///{DATA_DIR / 'plan_gen.db'}")

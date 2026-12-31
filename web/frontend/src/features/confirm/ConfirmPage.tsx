@@ -5,6 +5,108 @@ import { api, ApiError } from "../../api/client";
 import type { ConfirmJobType, ConfirmRequest, ConfirmReview, ConfirmStatus } from "../../api/types";
 import "./confirm.css";
 
+// 코멘트에 붙인 이미지는 본문 텍스트 안에 "![img](url)" 토큰으로 끼워
+// 저장한다 — 별도 첨부 테이블 없이 기존 Text 컬럼 그대로 재사용하기 위함.
+const COMMENT_IMAGE_RE = /!\[img\]\(([^)]+)\)/g;
+
+function CommentText({ text }: { text: string }) {
+  const parts = text.split(COMMENT_IMAGE_RE);
+  return (
+    <>
+      {parts.map((part, i) =>
+        i % 2 === 1 ? (
+          <img key={i} src={part} alt="첨부 이미지" className="confirm-comment-image" />
+        ) : (
+          part && <span key={i}>{part}</span>
+        )
+      )}
+    </>
+  );
+}
+
+function CommentEditor({
+  value, onChange, placeholder,
+}: {
+  value: string;
+  onChange: (next: string) => void;
+  placeholder?: string;
+}) {
+  const [uploading, setUploading] = useState(false);
+  const [uploadError, setUploadError] = useState<string | null>(null);
+
+  async function attachImage(file: File) {
+    setUploading(true);
+    setUploadError(null);
+    try {
+      const { url } = await api.uploadConfirmCommentImage(file);
+      onChange(`${value}${value && !value.endsWith("\n") ? "\n" : ""}![img](${url})\n`);
+    } catch (err) {
+      setUploadError(err instanceof ApiError ? err.message : "이미지 업로드에 실패했습니다.");
+    } finally {
+      setUploading(false);
+    }
+  }
+
+  function handlePaste(e: React.ClipboardEvent<HTMLTextAreaElement>) {
+    const item = Array.from(e.clipboardData.items).find((i) => i.type.startsWith("image/"));
+    if (!item) return;
+    const file = item.getAsFile();
+    if (!file) return;
+    e.preventDefault();
+    void attachImage(file);
+  }
+
+  function handleDrop(e: React.DragEvent<HTMLTextAreaElement>) {
+    const file = Array.from(e.dataTransfer.files).find((f) => f.type.startsWith("image/"));
+    if (!file) return;
+    e.preventDefault();
+    void attachImage(file);
+  }
+
+  const images = Array.from(value.matchAll(COMMENT_IMAGE_RE)).map((m) => m[1]);
+  const textOnly = value.replace(COMMENT_IMAGE_RE, "").trim();
+
+  return (
+    <div className="confirm-comment-editor">
+      <textarea
+        placeholder={placeholder}
+        value={textOnly}
+        onChange={(e) => {
+          const attachments = images.map((url) => `![img](${url})`).join("\n");
+          onChange(attachments ? `${e.target.value}\n${attachments}` : e.target.value);
+        }}
+        onPaste={handlePaste}
+        onDrop={handleDrop}
+        onDragOver={(e) => e.preventDefault()}
+      />
+      <div className="confirm-comment-editor-hint">
+        {uploading ? "이미지 업로드 중..." : "스크린샷을 붙여넣거나(Ctrl+V) 끌어다 놓으면 첨부됩니다."}
+      </div>
+      {uploadError && <div className="error-text">{uploadError}</div>}
+      {images.length > 0 && (
+        <div className="confirm-comment-editor-previews">
+          {images.map((url, i) => (
+            <div key={url} className="confirm-comment-editor-preview">
+              <img src={url} alt="첨부 이미지" />
+              <button
+                type="button"
+                className="confirm-comment-editor-preview-remove"
+                onClick={() => {
+                  const next = images.filter((_, idx) => idx !== i);
+                  const attachments = next.map((u) => `![img](${u})`).join("\n");
+                  onChange(attachments ? `${textOnly}\n${attachments}` : textOnly);
+                }}
+              >
+                ✕
+              </button>
+            </div>
+          ))}
+        </div>
+      )}
+    </div>
+  );
+}
+
 const JOB_TYPE_LABEL: Record<ConfirmJobType, string> = { planner: "기획", designer: "디자인" };
 const STATUS_LABEL: Record<ConfirmStatus, string> = {
   draft: "초안", pending: "컨펌대기", approved: "컨펌완료", needs_fix: "수정요청",
@@ -153,7 +255,7 @@ function RequestForm({
       {form.reviewComment && (
         <div className="confirm-review-comment-box">
           <span className="confirm-review-comment-label">팀장 수정요청 코멘트</span>
-          <p>{form.reviewComment}</p>
+          <p><CommentText text={form.reviewComment} /></p>
         </div>
       )}
       <div className="confirm-field">
@@ -317,7 +419,9 @@ function HistoryModal({ request, onClose }: { request: ConfirmRequest; onClose: 
                   <span className="confirm-history-date">{formatDateTime(entry.review.created_at)}</span>
                 </div>
                 {entry.review.reviewer_name && <p className="confirm-history-reviewer">{entry.review.reviewer_name}</p>}
-                {entry.review.comment && <p className="confirm-history-comment">{entry.review.comment}</p>}
+                {entry.review.comment && (
+                  <p className="confirm-history-comment"><CommentText text={entry.review.comment} /></p>
+                )}
               </div>
             ),
           )}
@@ -572,12 +676,12 @@ function RequestCard({
       {!reviewMode && error && <div className="error-text">{error}</div>}
       {reviewMode && (
         <div className="confirm-review-panel">
-          <textarea
+          <CommentEditor
             placeholder={
               reviewMode === "needs_fix" ? "수정이 필요한 내용을 입력하세요" : "코멘트 (선택)"
             }
             value={comment}
-            onChange={(e) => setComment(e.target.value)}
+            onChange={setComment}
           />
           {error && <div className="error-text">{error}</div>}
           <div className="confirm-review-panel-actions">
