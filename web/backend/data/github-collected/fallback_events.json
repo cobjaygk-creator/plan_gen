@@ -124,6 +124,19 @@
     {
       "publisher": "AtoZ Games",
       "game": "거상",
+      "title": "2027년 새해 경험치 이벤트",
+      "event_url": "https://www.gersang.co.kr/main/index.gs",
+      "hero_image_url": "https://www.gersang.co.kr/event/2027/20270101_experience/img/1920x610.jpg",
+      "starts_on": "2026-12-31",
+      "ends_on": "2027-01-03",
+      "published_on": "2026-12-31",
+      "status": "ongoing",
+      "event_format": "full_page",
+      "collected_at": "2026-12-31T02:45:23.544341+00:00"
+    },
+    {
+      "publisher": "AtoZ Games",
+      "game": "거상",
       "title": "크리스마스 리버스_2026",
       "event_url": "https://www.gersang.co.kr/event/2026/20261216_Ch312ma2/",
       "hero_image_url": "https://www.gersang.co.kr/event/2026/20261216_Ch312ma2/img/1920x610.jpg",
@@ -132,7 +145,7 @@
       "published_on": "2026-12-16",
       "status": "ongoing",
       "event_format": "full_page",
-      "collected_at": "2026-12-30T10:48:36.927215+00:00"
+      "collected_at": "2026-12-31T02:45:23.544341+00:00"
     },
     {
       "publisher": "AtoZ Games",
@@ -145,7 +158,7 @@
       "published_on": "2026-12-15",
       "status": "ongoing",
       "event_format": "full_page",
-      "collected_at": "2026-12-30T10:48:36.927215+00:00"
+      "collected_at": "2026-12-31T02:45:23.544341+00:00"
     },
     {
       "publisher": "AtoZ Games",
@@ -158,7 +171,7 @@
       "published_on": null,
       "status": "ongoing",
       "event_format": "full_page",
-      "collected_at": "2026-12-30T10:48:36.927215+00:00"
+      "collected_at": "2026-12-31T02:45:23.544341+00:00"
     },
     {
       "publisher": "AtoZ Games",
@@ -171,20 +184,7 @@
       "published_on": null,
       "status": "ongoing",
       "event_format": "full_page",
-      "collected_at": "2026-12-30T10:48:36.927215+00:00"
-    },
-    {
-      "publisher": "AtoZ Games",
-      "game": "거상",
-      "title": "추천서버 혜택",
-      "event_url": "http://www.gersang.co.kr/main/index.gs",
-      "hero_image_url": "https://www.gersang.co.kr/event/2024/20240326_3E5vE5/img/1920x610.jpg",
-      "starts_on": null,
-      "ends_on": null,
-      "published_on": null,
-      "status": "ongoing",
-      "event_format": "full_page",
-      "collected_at": "2026-12-30T10:48:36.927215+00:00"
+      "collected_at": "2026-12-31T02:45:23.544341+00:00"
     }
   ],
   "더 파이널스": [
@@ -261,6 +261,45 @@
     {
       "publisher": "NEOPLE",
       "game": "던전앤파이터",
+      "title": "새해 복 많이 받으메에",
+      "event_url": "https://df.nexon.com/community/news/event/\\/pg/yangyear",
+      "hero_image_url": "https://bbscdn.df.nexon.com/data6/commu/202612/42935857-242f-641b-5565-cd72643615bc.jpg",
+      "starts_on": "2027-01-01",
+      "ends_on": "2027-01-14",
+      "published_on": "2027-01-01",
+      "status": "ongoing",
+      "event_format": "board",
+      "collected_at": "2026-12-31T02:45:25.318998+00:00"
+    },
+    {
+      "publisher": "NEOPLE",
+      "game": "던전앤파이터",
+      "title": "2027 각성의 서 패키지",
+      "event_url": "https://df.nexon.com/community/news/event/\\/pg/2ndawakening2027",
+      "hero_image_url": "https://bbscdn.df.nexon.com/data6/commu/202612/5350a5c8-6d77-002a-c7bb-21f81b57dab0.jpg",
+      "starts_on": "2027-01-01",
+      "ends_on": "2027-01-28",
+      "published_on": "2027-01-01",
+      "status": "ongoing",
+      "event_format": "board",
+      "collected_at": "2026-12-31T02:45:25.318998+00:00"
+    },
+    {
+      "publisher": "NEOPLE",
+      "game": "던전앤파이터",
+      "title": "아름다운 새해맞이 이달의 아이템 이벤트",
+      "event_url": "https://df.nexon.com/community/news/event/\\/pg/aradmemorial",
+      "hero_image_url": "https://bbscdn.df.nexon.com/data6/commu/202612/592c71a2-a972-5146-9463-4cbb7434c2a9.jpg",
+      "starts_on": "2027-01-01",
+      "ends_on": "2027-01-14",
+      "published_on": "2027-01-01",
+      "status": "ongoing",
+      "event_format": "board",
+      "collected_at": "2026-12-31T02:45:25.318998+00:00"
+    },
+    {
+      "publisher": "NEOPLE",
+      "game": "던전앤파이터",
       "title": "태초 로드 : 비틀린 조율의 경계 탐색",
       "event_url": "https://df.nexon.com/community/news/event/\\/pg/primevalroad",
       "hero_image_url": "https://bbscdn.df.nexon.com/data6/commu/202612/a2e6ba00-a10a-eec5-c2f6-25cbe6d9d1a3.jpg",
@@ -269,7 +308,7 @@
       "published_on": "2026-12-24",
       "status": "ongoing",
       "event_format": "board",
-      "collected_at": "2026-12-30T10:48:39.384392+00:00"
+      "collected_at": "2026-12-31T02:45:25.318998+00:00"
     },
     {
       "publisher": "NEOPLE",
@@ -282,7 +321,7 @@
       "published_on": "2026-12-24",
       "status": "ongoing",
       "event_format": "board",
-      "collected_at": "2026-12-30T10:48:39.384392+00:00"
+      "collected_at": "2026-12-31T02:45:25.318998+00:00"
     },
     {
       "publisher": "NEOPLE",
@@ -295,7 +334,7 @@
       "published_on": "2026-12-24",
       "status": "ongoing",
       "event_format": "full_page",
-      "collected_at": "2026-12-30T10:48:39.384392+00:00"
+      "collected_at": "2026-12-31T02:45:25.318998+00:00"
     },
     {
       "publisher": "NEOPLE",
@@ -308,7 +347,7 @@
       "published_on": "2026-12-18",
       "status": "ongoing",
       "event_format": "board",
-      "collected_at": "2026-12-30T10:48:39.384392+00:00"
+      "collected_at": "2026-12-31T02:45:25.318998+00:00"
     },
     {
       "publisher": "NEOPLE",
@@ -321,7 +360,7 @@
       "published_on": "2026-12-18",
       "status": "ongoing",
       "event_format": "board",
-      "collected_at": "2026-12-30T10:48:39.384392+00:00"
+      "collected_at": "2026-12-31T02:45:25.318998+00:00"
     },
     {
       "publisher": "NEOPLE",
@@ -334,7 +373,7 @@
       "published_on": "2026-12-18",
       "status": "ongoing",
       "event_format": "board",
-      "collected_at": "2026-12-30T10:48:39.384392+00:00"
+      "collected_at": "2026-12-31T02:45:25.318998+00:00"
     },
     {
       "publisher": "NEOPLE",
@@ -347,7 +386,7 @@
       "published_on": "2026-12-18",
       "status": "ongoing",
       "event_format": "board",
-      "collected_at": "2026-12-30T10:48:39.384392+00:00"
+      "collected_at": "2026-12-31T02:45:25.318998+00:00"
     },
     {
       "publisher": "NEOPLE",
@@ -360,7 +399,7 @@
       "published_on": "2026-12-17",
       "status": "ongoing",
       "event_format": "board",
-      "collected_at": "2026-12-30T10:48:39.384392+00:00"
+      "collected_at": "2026-12-31T02:45:25.318998+00:00"
     },
     {
       "publisher": "NEOPLE",
@@ -373,20 +412,7 @@
       "published_on": "2026-12-10",
       "status": "ongoing",
       "event_format": "board",
-      "collected_at": "2026-12-30T10:48:39.384392+00:00"
-    },
-    {
-      "publisher": "NEOPLE",
-      "game": "던전앤파이터",
-      "title": "크리스마스 액츄얼리",
-      "event_url": "https://df.nexon.com/community/news/event/2929122",
-      "hero_image_url": "https://bbscdn.df.nexon.com/data6/commu/202612/eb1470a9-5334-bd0e-8e2b-d7c72d21d3b7.jpg",
-      "starts_on": "2026-12-10",
-      "ends_on": "2026-12-31",
-      "published_on": "2026-12-10",
-      "status": "ongoing",
-      "event_format": "board",
-      "collected_at": "2026-12-30T10:48:39.384392+00:00"
+      "collected_at": "2026-12-31T02:45:25.318998+00:00"
     },
     {
       "publisher": "NEOPLE",
@@ -399,7 +425,7 @@
       "published_on": "2026-11-26",
       "status": "ongoing",
       "event_format": "board",
-      "collected_at": "2026-12-30T10:48:39.384392+00:00"
+      "collected_at": "2026-12-31T02:45:25.318998+00:00"
     },
     {
       "publisher": "NEOPLE",
@@ -412,7 +438,7 @@
       "published_on": "2026-11-12",
       "status": "ongoing",
       "event_format": "board",
-      "collected_at": "2026-12-30T10:48:39.384392+00:00"
+      "collected_at": "2026-12-31T02:45:25.318998+00:00"
     },
     {
       "publisher": "NEOPLE",
@@ -425,7 +451,7 @@
       "published_on": "2026-11-12",
       "status": "ongoing",
       "event_format": "board",
-      "collected_at": "2026-12-30T10:48:39.384392+00:00"
+      "collected_at": "2026-12-31T02:45:25.318998+00:00"
     },
     {
       "publisher": "NEOPLE",
@@ -438,46 +464,7 @@
       "published_on": "2026-11-12",
       "status": "ongoing",
       "event_format": "board",
-      "collected_at": "2026-12-30T10:48:39.384392+00:00"
-    },
-    {
-      "publisher": "NEOPLE",
-      "game": "던전앤파이터",
-      "title": "르이르와 수상한 랜턴",
-      "event_url": "https://df.nexon.com/community/news/event/\\/pg/leuirmysteriouslantern",
-      "hero_image_url": "https://bbscdn.df.nexon.com/data6/commu/202611/bccd3902-6834-15ad-95c6-9b3e6bc116cb.jpg",
-      "starts_on": "2026-11-12",
-      "ends_on": "2026-12-31",
-      "published_on": "2026-11-12",
-      "status": "ongoing",
-      "event_format": "board",
-      "collected_at": "2026-12-30T10:48:39.384392+00:00"
-    },
-    {
-      "publisher": "NEOPLE",
-      "game": "던전앤파이터",
-      "title": "바니바니 윈터 아라드 패키지",
-      "event_url": "https://df.nexon.com/community/news/event/\\/pg/bunnywinterpkg",
-      "hero_image_url": "https://bbscdn.df.nexon.com/data6/commu/202611/9841ce98-f505-983b-6ed3-f303bc4fc258.jpg",
-      "starts_on": "2026-11-12",
-      "ends_on": "2026-12-31",
-      "published_on": "2026-11-12",
-      "status": "ongoing",
-      "event_format": "board",
-      "collected_at": "2026-12-30T10:48:39.384392+00:00"
-    },
-    {
-      "publisher": "NEOPLE",
-      "game": "던전앤파이터",
-      "title": "윈터 스펙업 패키지",
-      "event_url": "https://df.nexon.com/community/news/event/\\/pg/winterspecuppkg",
-      "hero_image_url": "https://bbscdn.df.nexon.com/data6/commu/202611/9320a13b-7be7-06c7-406b-0d62ea103e62.jpg",
-      "starts_on": "2026-11-12",
-      "ends_on": "2026-12-31",
-      "published_on": "2026-11-12",
-      "status": "ongoing",
-      "event_format": "board",
-      "collected_at": "2026-12-30T10:48:39.384392+00:00"
+      "collected_at": "2026-12-31T02:45:25.318998+00:00"
     },
     {
       "publisher": "NEOPLE",
@@ -490,33 +477,7 @@
       "published_on": "2026-11-12",
       "status": "ongoing",
       "event_format": "board",
-      "collected_at": "2026-12-30T10:48:39.384392+00:00"
-    },
-    {
-      "publisher": "NEOPLE",
-      "game": "던전앤파이터",
-      "title": "윈터 특제 피로도 30 회복의 비약",
-      "event_url": "https://df.nexon.com/community/news/event/\\/community/news/seriashop/672",
-      "hero_image_url": "https://bbscdn.df.nexon.com/data6/commu/202611/3efbaaa0-b860-0b37-43d7-a3af208b4348.jpg",
-      "starts_on": "2026-11-12",
-      "ends_on": "2026-12-31",
-      "published_on": "2026-11-12",
-      "status": "ongoing",
-      "event_format": "board",
-      "collected_at": "2026-12-30T10:48:39.384392+00:00"
-    },
-    {
-      "publisher": "NEOPLE",
-      "game": "던전앤파이터",
-      "title": "마일리지샵 2026 시즌10",
-      "event_url": "https://df.nexon.com/community/news/event/2928911",
-      "hero_image_url": "https://bbscdn.df.nexon.com/data6/commu/202611/da6fc14f-3520-f465-8e89-43a9aa5c1bda.jpg",
-      "starts_on": "2026-11-12",
-      "ends_on": "2026-12-31",
-      "published_on": "2026-11-12",
-      "status": "ongoing",
-      "event_format": "board",
-      "collected_at": "2026-12-30T10:48:39.384392+00:00"
+      "collected_at": "2026-12-31T02:45:25.318998+00:00"
     },
     {
       "publisher": "NEOPLE",
@@ -529,20 +490,7 @@
       "published_on": "2026-11-05",
       "status": "ongoing",
       "event_format": "board",
-      "collected_at": "2026-12-30T10:48:39.384392+00:00"
-    },
-    {
-      "publisher": "NEOPLE",
-      "game": "던전앤파이터",
-      "title": "각인된 악몽의 정복",
-      "event_url": "https://df.nexon.com/community/news/event/2928825",
-      "hero_image_url": "https://bbscdn.df.nexon.com/data6/commu/202610/2585a5f9-3727-d3c8-6399-15792b03e515.jpg",
-      "starts_on": "2026-11-05",
-      "ends_on": "2026-12-31",
-      "published_on": "2026-11-05",
-      "status": "ongoing",
-      "event_format": "board",
-      "collected_at": "2026-12-30T10:48:39.384392+00:00"
+      "collected_at": "2026-12-31T02:45:25.318998+00:00"
     },
     {
       "publisher": "NEOPLE",
@@ -555,7 +503,7 @@
       "published_on": "2026-11-05",
       "status": "ongoing",
       "event_format": "board",
-      "collected_at": "2026-12-30T10:48:39.384392+00:00"
+      "collected_at": "2026-12-31T02:45:25.318998+00:00"
     },
     {
       "publisher": "NEOPLE",
@@ -568,20 +516,7 @@
       "published_on": "2026-10-22",
       "status": "ongoing",
       "event_format": "board",
-      "collected_at": "2026-12-30T10:48:39.384392+00:00"
-    },
-    {
-      "publisher": "NEOPLE",
-      "game": "던전앤파이터",
-      "title": "숲속의 유랑악단 패키지",
-      "event_url": "https://df.nexon.com/community/news/event/\\/pg/forestbandpkg",
-      "hero_image_url": "https://bbscdn.df.nexon.com/data6/commu/202608/3d6568e3-1de5-c016-7eac-1e41bf13e203.jpg",
-      "starts_on": "2026-08-27",
-      "ends_on": "2026-12-31",
-      "published_on": "2026-08-27",
-      "status": "ongoing",
-      "event_format": "board",
-      "collected_at": "2026-12-30T10:48:39.384392+00:00"
+      "collected_at": "2026-12-31T02:45:25.318998+00:00"
     }
   ]
 }
