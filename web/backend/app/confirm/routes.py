@@ -66,10 +66,12 @@ def _serialize(request: ConfirmRequest, requester: User, users_by_id: dict[int, 
     }
 
 
-def _notify_reviewer(db: Session, request: ConfirmRequest, requester: User) -> None:
+def _notify_reviewer(db: Session, request: ConfirmRequest, requester: User, *, always_immediate: bool = False) -> None:
     """등록/재제출 직후 호출. 11~16시(KST)면 즉시 발송, 그 외 시간이면
-    scheduler.py의 11시 종합 발송에 맡기고 여기서는 아무것도 하지 않는다."""
-    if not is_within_immediate_notify_window(now_kst()):
+    scheduler.py의 11시 종합 발송에 맡기고 여기서는 아무것도 하지 않는다.
+    단, 재제출(always_immediate=True)은 팀장이 수정요청을 내린 직후라
+    시간대와 무관하게 항상 즉시 발송한다."""
+    if not always_immediate and not is_within_immediate_notify_window(now_kst()):
         return
     reviewers = [u for u in db.query(User).filter(User.role == "reviewer").all() if has_real_email(u)]
     if not reviewers:
@@ -331,6 +333,6 @@ def resubmit_request(
         db.add(ConfirmReview(request_id=request.id, reviewer_id=user.id, action="resubmitted", comment=body.memo.strip()))
     db.commit()
     db.refresh(request)
-    _notify_reviewer(db, request, user)
+    _notify_reviewer(db, request, user, always_immediate=True)
     users_by_id = {u.id: u for u in db.query(User).all()}
     return _serialize(request, user, users_by_id)
