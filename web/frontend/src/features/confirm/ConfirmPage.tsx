@@ -57,6 +57,10 @@ function approvedBucket(request: ConfirmRequest): 0 | 1 | 2 | 3 {
   return 3;
 }
 
+function approvedYearOf(request: ConfirmRequest): number {
+  return new Date(approvedAt(request)).getFullYear();
+}
+
 // 폼은 세 가지 쓰임새로 재사용된다 — 새로 작성(create, 저장하면 초안),
 // 초안 수정(edit-draft, 저장해도 여전히 초안), 반려 건 재승인 요청
 // (resubmit, 저장하면 바로 대기 상태로 올라간다). 버튼 문구와 제출 동작이
@@ -715,6 +719,11 @@ export function ConfirmPage() {
   const [filter, setFilter] = useState<StatusFilter>(
     isStatusFilter(initialTabParam) ? initialTabParam : "unapproved",
   );
+  // 컨펌완료 탭은 시간이 갈수록 무한히 쌓이는 유일한 탭이라 연도 필터가
+  // 필요하다 — 기본값은 올해. 올해를 보는 동안만 기존 오늘/어제/2일전/전체
+  // 그룹핑을 쓰고, 다른 연도를 고르면 날짜 그룹 없이 그 연도 전체를
+  // 최신순으로 펼친다("전체"는 모든 연도를 그렇게 보여준다).
+  const [approvedYear, setApprovedYear] = useState<number | "all">(new Date().getFullYear());
 
   const tabs = isReviewer ? REVIEWER_TABS : REQUESTER_TABS;
 
@@ -854,6 +863,15 @@ export function ConfirmPage() {
 
   const filtered = requests.filter((r) => matchesFilter(r, filter));
 
+  const approvedYears =
+    filter === "approved"
+      ? Array.from(new Set([new Date().getFullYear(), ...filtered.map(approvedYearOf)])).sort((a, b) => b - a)
+      : [];
+  const yearFiltered =
+    filter === "approved" && approvedYear !== "all"
+      ? filtered.filter((r) => approvedYearOf(r) === approvedYear)
+      : filtered;
+
   function cardPropsFor(request: ConfirmRequest) {
     return {
       request,
@@ -932,39 +950,51 @@ export function ConfirmPage() {
 
       <div className="confirm-section">
         <div className="confirm-section-head">
-          <span className="confirm-section-count">전체 {filtered.length}건</span>
+          <span className="confirm-section-count">전체 {yearFiltered.length}건</span>
+          {filter === "approved" && (
+            <select
+              className="confirm-year-select"
+              value={approvedYear}
+              onChange={(e) => setApprovedYear(e.target.value === "all" ? "all" : Number(e.target.value))}
+            >
+              {approvedYears.map((y) => (
+                <option key={y} value={y}>{y}년</option>
+              ))}
+              <option value="all">전체</option>
+            </select>
+          )}
         </div>
         {loading ? (
           <div className="confirm-empty">불러오는 중...</div>
         ) : requests.length === 0 ? (
           <div className="confirm-empty">아직 등록된 요청이 없습니다.</div>
-        ) : filtered.length === 0 ? (
+        ) : yearFiltered.length === 0 ? (
           <div className="confirm-empty">해당하는 요청이 없습니다.</div>
-        ) : filter === "approved" ? (
+        ) : filter === "approved" && approvedYear === new Date().getFullYear() ? (
           <>
             {renderSection(
               "approved-0",
-              filtered.filter((r) => approvedBucket(r) === 0),
+              yearFiltered.filter((r) => approvedBucket(r) === 0),
               "오늘",
             )}
             {renderSection(
               "approved-1",
-              filtered.filter((r) => approvedBucket(r) === 1),
+              yearFiltered.filter((r) => approvedBucket(r) === 1),
               "어제",
             )}
             {renderSection(
               "approved-2",
-              filtered.filter((r) => approvedBucket(r) === 2),
+              yearFiltered.filter((r) => approvedBucket(r) === 2),
               "2일전",
             )}
             {renderSection(
               "approved-rest",
-              filtered.filter((r) => approvedBucket(r) === 3),
+              yearFiltered.filter((r) => approvedBucket(r) === 3),
               "전체",
             )}
           </>
         ) : (
-          renderSection(filter, filtered)
+          renderSection(filter === "approved" ? `approved-year-${approvedYear}` : filter, yearFiltered)
         )}
       </div>
     </div>
